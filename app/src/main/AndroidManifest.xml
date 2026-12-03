@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="yumi.music"
+    android:versionCode="367"
+    android:versionName="test_0.0.0.367">
+
+    <uses-sdk
+        android:minSdkVersion="17"
+        android:targetSdkVersion="17" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- v263 在线升级：允许调起系统安装器安装更新包（Android 8+ 仍需用户在系统里授权一次） -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@drawable/icon_style_brand"
+        android:label="YUMI MUSIC"
+        android:largeHeap="true"
+        android:hardwareAccelerated="true"
+        android:theme="@style/YumiTheme">
+
+        <!-- v354：启动图重新接回 Launcher。氢桌面/车机绑定仍走 SplashActivity 的
+             氢桌面判断，检测到 com.mcar.auto 时第一时间转 MainActivity，不会卡启动页。 -->
+        <activity
+            android:name=".SplashActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:screenOrientation="unspecified"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:theme="@style/YumiTheme"
+            android:exported="true" />
+
+        <!-- v355：桌面图标用 activity-alias 真正切换；SplashActivity 本身不再挂 LAUNCHER。 -->
+        <activity-alias android:name=".IconDefault"
+            android:targetActivity=".SplashActivity"
+            android:exported="true" android:enabled="true"
+            android:icon="@drawable/icon_style_brand" android:label="YUMI MUSIC">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconAmber"
+            android:targetActivity=".SplashActivity"
+            android:exported="true" android:enabled="false"
+            android:icon="@drawable/icon_style_amber" android:label="YUMI MUSIC">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconMint"
+            android:targetActivity=".SplashActivity"
+            android:exported="true" android:enabled="false"
+            android:icon="@drawable/icon_style_mint" android:label="YUMI MUSIC">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconViolet"
+            android:targetActivity=".SplashActivity"
+            android:exported="true" android:enabled="false"
+            android:icon="@drawable/icon_style_violet" android:label="YUMI MUSIC">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconIce"
+            android:targetActivity=".SplashActivity"
+            android:exported="true" android:enabled="false"
+            android:icon="@drawable/icon_style_ice" android:label="YUMI MUSIC">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconCoral"
+            android:targetActivity=".SplashActivity"
+            android:exported="true" android:enabled="false"
+            android:icon="@drawable/icon_style_coral" android:label="YUMI MUSIC">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGold"
+            android:targetActivity=".SplashActivity"
+            android:exported="true" android:enabled="false"
+            android:icon="@drawable/icon_style_gold" android:label="YUMI MUSIC">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconSilver"
+            android:targetActivity=".SplashActivity"
+            android:exported="true" android:enabled="false"
+            android:icon="@drawable/icon_style_silver" android:label="YUMI MUSIC">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:screenOrientation="unspecified"
+            android:launchMode="standard"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
+            android:exported="true" />
+
+        <!-- v357 账号中心：原生 iOS 分组列表，含账号找回 -->
+        <activity
+            android:name=".AccountCenterActivity"
+            android:label="账号中心"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:screenOrientation="unspecified"
+            android:resizeableActivity="true"
+            android:theme="@style/YumiTheme" />
+
+        <!-- v283 全界面组件库预览：纯原生 View 组件，不依赖 WebView -->
+        <activity
+            android:name=".SkinMarketActivity"
+            android:label="在线皮肤商店"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:screenOrientation="unspecified"
+            android:resizeableActivity="true"
+            android:theme="@style/YumiTheme" />
+
+        <activity
+            android:name=".YumiGalleryActivity"
+            android:label="全界面组件库"
+            android:exported="false"
+            android:screenOrientation="unspecified"
+            android:resizeableActivity="true"
+            android:theme="@style/YumiTheme" />
+
+        <!-- v363 MIYO 音乐交友：原生 RecyclerView 页面 -->
+        <activity
+            android:name=".MiyoActivity"
+            android:label="MIYO 音乐交友"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:screenOrientation="behind"
+            android:resizeableActivity="true"
+            android:theme="@style/YumiTheme" />
+
+        <!-- v421：崩溃恢复页和历史版本页放在 :crash 独立进程；主进程崩溃不会影响它们。 -->
+        <activity
+            android:name=".CrashActivity"
+            android:process=":crash"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:label="YUMI 崩溃恢复"
+            android:launchMode="singleTop"
+            android:theme="@style/CrashTheme" />
+        <activity
+            android:name=".CrashHistoryActivity"
+            android:process=":crash"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:label="YUMI 历史版本"
+            android:launchMode="singleTop"
+            android:theme="@style/CrashTheme" />
+
+        <!-- v264 更新包安装：用 content:// 交给系统安装器，规避 Android 7+ 的 file:// 限制 -->
+        <!-- v421：放进 :crash 进程，主程序崩溃后历史版本页仍能调起安装器读取 APK。 -->
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="yumi.music.apk"
+            android:exported="false"
+            android:process=":crash"
+            android:grantUriPermissions="true" />
+
+        <provider
+            android:name=".ShareProvider"
+            android:authorities="yumi.music.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <service
+            android:name=".MusicService"
+            android:exported="false" />
+
+        <receiver
+            android:name=".MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+                <action android:name="yumi.wheel.CMD" />
+            </intent-filter>
+        </receiver>
+
+        <!-- v153 开机自启 -->
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

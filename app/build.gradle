@@ -1,0 +1,38 @@
+apply plugin: 'com.android.application'
+
+android {
+    compileSdkVersion 24
+    buildToolsVersion '28.0.3'
+
+    defaultConfig {
+        applicationId "yumi.music"
+        minSdkVersion 17
+        // v266：Android 14+ 起系统禁止安装 targetSdk<23 的包（Android 15/16/17 提高到 24），
+        // 原来 17 会被安装器直接判定 INSTALL_FAILED_DEPRECATED_SDK_VERSION，与未知来源授权无关。
+        targetSdkVersion 24
+        // v421 起固定为 999999：历史版本包也统一这个值，安装器才会允许低版本覆盖。
+        // 版本新旧由 versionName 末尾构建号判断，不要再把这里改小。
+        versionCode 999999
+        versionName "1.0.0"
+    }
+
+    // 开源仓库不提交签名文件：没有 yumi.keystore 时用 debug 签名，仍可直接安装测试。
+    // 正式发布时把 keystore 放到 app/ 目录，并在 build.gradle 里补 signingConfigs。
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_7
+        targetCompatibility JavaVersion.VERSION_1_7
+    }
+
+    lintOptions {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
