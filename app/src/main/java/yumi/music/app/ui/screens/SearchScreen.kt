@@ -44,11 +44,13 @@ import androidx.compose.ui.unit.dp
 import yumi.music.app.SearchUiState
 import yumi.music.app.data.SourceOption
 import yumi.music.app.design.Citron
+import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
 import yumi.music.app.playback.PlaybackUiState
 import yumi.music.app.ui.components.EmptyState
 import yumi.music.app.ui.components.Label
+import yumi.music.app.ui.components.RoundIconButton
 import yumi.music.app.ui.components.SongRow
 import yumi.music.app.ui.components.YumiPill
 import yumi.music.model.Song
@@ -142,17 +144,13 @@ fun SearchScreen(
                     )
                 }
                 if (state.query.isNotEmpty()) {
-                    IconButton(
+                    RoundIconButton(
+                        icon = Icons.Rounded.Close,
+                        contentDescription = "清空",
+                        size = 28.dp,
+                        tint = c.textDim,
                         onClick = { onQueryChange("") },
-                        modifier = Modifier.size(28.dp),
-                    ) {
-                        Icon(
-                            Icons.Rounded.Close,
-                            contentDescription = "清空",
-                            tint = c.textDim,
-                            modifier = Modifier.size(17.dp),
-                        )
-                    }
+                    )
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -192,7 +190,12 @@ fun SearchScreen(
                         color = c.textFaint,
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .clickable(onClick = onClearHistory)
+                            .liquidClickable(
+                                onClick = onClearHistory,
+                                pressedScale = 0.92f,
+                                glow = 0.07f,
+                                radius = 50.dp,
+                            )
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
@@ -207,7 +210,12 @@ fun SearchScreen(
                                 .clip(RoundedCornerShape(50))
                                 .background(c.surface)
                                 .border(1.dp, c.hairline, RoundedCornerShape(50))
-                                .clickable { onTapHistory(kw) }
+                                .liquidClickable(
+                                    onClick = { onTapHistory(kw) },
+                                    pressedScale = 0.94f,
+                                    glow = 0.08f,
+                                    radius = 50.dp,
+                                )
                                 .padding(horizontal = 13.dp, vertical = 8.dp),
                         ) {
                             Text(
@@ -241,7 +249,12 @@ fun SearchScreen(
                             color = c.accent,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
-                                .clickable { onPlay(state.results, 0) }
+                                .liquidClickable(
+                                    onClick = { onPlay(state.results, 0) },
+                                    pressedScale = 0.92f,
+                                    glow = 0.07f,
+                                    radius = 50.dp,
+                                )
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                         )
                     }

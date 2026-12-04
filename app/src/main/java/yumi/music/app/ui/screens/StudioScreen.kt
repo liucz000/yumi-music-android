@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import yumi.music.app.data.SourceOption
+import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
 import yumi.music.app.ui.components.Label
@@ -136,7 +137,12 @@ fun StudioScreen(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(c.raised)
-                        .clickable(onClick = onToggleTheme)
+                        .liquidClickable(
+                            onClick = onToggleTheme,
+                            pressedScale = 0.975f,
+                            glow = 0.06f,
+                            radius = 16.dp,
+                        )
                         .padding(horizontal = 14.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -194,7 +200,12 @@ fun StudioScreen(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(c.raised)
-                        .clickable(onClick = onToggleGlass)
+                        .liquidClickable(
+                            onClick = onToggleGlass,
+                            pressedScale = 0.975f,
+                            glow = 0.06f,
+                            radius = 16.dp,
+                        )
                         .padding(horizontal = 14.dp, vertical = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -243,7 +254,7 @@ fun StudioScreen(
 
         item {
             SettingCard(number = "05", title = "关于 YUMI 2.1", desc = "") {
-                InfoRow("版本", "2.1.0 · Liquid Glass")
+                InfoRow("版本", "2.2.0 · Liquid Glass")
                 InfoRow("最低系统", "Android 10（API 29）")
                 InfoRow("界面", "Jetpack Compose · Material 3")
                 InfoRow("后端", "SourceHub / MusicService 原样保留")

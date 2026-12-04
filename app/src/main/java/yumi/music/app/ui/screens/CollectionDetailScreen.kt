@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import yumi.music.app.CollectionDetail
+import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
 import yumi.music.app.playback.PlaybackUiState
@@ -98,7 +99,12 @@ fun CollectionDetailScreen(
                         .size(42.dp)
                         .clip(CircleShape)
                         .background(c.surface.copy(alpha = 0.7f))
-                        .clickable(onClick = onBack),
+                        .liquidClickable(
+                            onClick = onBack,
+                            pressedScale = 0.90f,
+                            glow = 0.10f,
+                            radius = 21.dp,
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -229,9 +235,13 @@ private fun DetailHead(
                 Modifier
                     .clip(RoundedCornerShape(50))
                     .background(c.accent)
-                    .clickable(enabled = detail.songs.isNotEmpty()) {
-                        onPlay(detail.songs, 0)
-                    }
+                    .liquidClickable(
+                        onClick = { onPlay(detail.songs, 0) },
+                        enabled = detail.songs.isNotEmpty(),
+                        pressedScale = 0.92f,
+                        glow = 0.12f,
+                        radius = 50.dp,
+                    )
                     .padding(horizontal = 18.dp, vertical = 11.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -254,10 +264,15 @@ private fun DetailHead(
                     Modifier
                         .clip(RoundedCornerShape(50))
                         .background(c.surface.copy(alpha = 0.7f))
-                        .clickable {
-                            val start = (0 until detail.songs.size).random()
-                            onPlay(detail.songs, start)
-                        }
+                        .liquidClickable(
+                            onClick = {
+                                val start = (0 until detail.songs.size).random()
+                                onPlay(detail.songs, start)
+                            },
+                            pressedScale = 0.92f,
+                            glow = 0.08f,
+                            radius = 50.dp,
+                        )
                         .padding(horizontal = 18.dp, vertical = 11.dp),
                 ) {
                     Text(

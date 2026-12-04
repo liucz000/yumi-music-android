@@ -78,6 +78,7 @@ import coil.compose.AsyncImage
 import yumi.music.MusicService
 import yumi.music.app.design.grainOverlay
 import yumi.music.app.design.LocalGlassEnabled
+import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.seedTint
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
@@ -139,7 +140,12 @@ fun PlayerScreen(
                     color = c.accent,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onClose)
+                        .liquidClickable(
+                            onClick = onClose,
+                            pressedScale = 0.93f,
+                            glow = 0.08f,
+                            radius = 50.dp,
+                        )
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                 )
             }
@@ -331,22 +337,18 @@ private fun PlayerTopBar(
             MusicService.MODE_SHUFFLE -> Icons.Rounded.Shuffle
             else -> Icons.Rounded.Repeat
         }
-        IconButton(onClick = onCycleMode) {
-            Icon(
-                modeIcon,
-                contentDescription = "播放模式",
-                tint = if (mode == MusicService.MODE_LIST) c.textFaint else c.accent,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        IconButton(onClick = onQueue) {
-            Icon(
-                Icons.Rounded.QueueMusic,
-                contentDescription = "播放队列",
-                tint = c.textDim,
-                modifier = Modifier.size(22.dp),
-            )
-        }
+        RoundIconButton(
+            icon = modeIcon,
+            contentDescription = "播放模式",
+            tint = if (mode == MusicService.MODE_LIST) c.textFaint else c.accent,
+            onClick = onCycleMode,
+        )
+        RoundIconButton(
+            icon = Icons.Rounded.QueueMusic,
+            contentDescription = "播放队列",
+            tint = c.textDim,
+            onClick = onQueue,
+        )
     }
 }
 
@@ -455,13 +457,12 @@ private fun SongMeta(
                 textAlign = if (center) TextAlign.Center else TextAlign.Start,
             )
         }
-        IconButton(onClick = onToggleFavorite) {
-            Icon(
-                imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = "收藏",
-                tint = if (isFavorite) c.ember else c.textFaint,
-            )
-        }
+        RoundIconButton(
+            icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+            contentDescription = "收藏",
+            tint = if (isFavorite) c.ember else c.textFaint,
+            onClick = onToggleFavorite,
+        )
     }
 }
 
@@ -607,28 +608,30 @@ private fun Transport(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onAddToPlaylist) {
-                Icon(
-                    imageVector = Icons.Rounded.AddCircle,
-                    contentDescription = "加入歌单",
-                    tint = c.textDim,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-            IconButton(onClick = onPrevious, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    Icons.Rounded.SkipPrevious,
-                    contentDescription = "上一首",
-                    tint = c.text,
-                    modifier = Modifier.size(if (compact) 26.dp else 30.dp),
-                )
-            }
+            RoundIconButton(
+                icon = Icons.Rounded.AddCircle,
+                contentDescription = "加入歌单",
+                tint = c.textDim,
+                onClick = onAddToPlaylist,
+            )
+            RoundIconButton(
+                icon = Icons.Rounded.SkipPrevious,
+                contentDescription = "上一首",
+                size = 48.dp,
+                tint = c.text,
+                onClick = onPrevious,
+            )
             Box(
                 Modifier
                     .size(if (compact) 62.dp else 74.dp)
                     .clip(CircleShape)
                     .background(c.accent)
-                    .clickable(onClick = onToggle),
+                    .liquidClickable(
+                        onClick = onToggle,
+                        pressedScale = 0.90f,
+                        glow = 0.18f,
+                        radius = if (compact) 31.dp else 37.dp,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -638,14 +641,13 @@ private fun Transport(
                     modifier = Modifier.size(if (compact) 32.dp else 38.dp),
                 )
             }
-            IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    Icons.Rounded.SkipNext,
-                    contentDescription = "下一首",
-                    tint = c.text,
-                    modifier = Modifier.size(if (compact) 26.dp else 30.dp),
-                )
-            }
+            RoundIconButton(
+                icon = Icons.Rounded.SkipNext,
+                contentDescription = "下一首",
+                size = 48.dp,
+                tint = c.text,
+                onClick = onNext,
+            )
             Box(Modifier.size(48.dp))
         }
     }
@@ -683,7 +685,12 @@ private fun QueueSheet(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (active) c.accent.copy(alpha = 0.08f) else Color.Transparent)
-                            .clickable { onSelect(index) }
+                            .liquidClickable(
+                                onClick = { onSelect(index) },
+                                pressedScale = 0.985f,
+                                glow = 0.05f,
+                                radius = 14.dp,
+                            )
                             .padding(horizontal = 8.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

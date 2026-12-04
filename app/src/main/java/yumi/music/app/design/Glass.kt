@@ -7,6 +7,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.random.Random
 
 /**
  * 液态玻璃主题（Liquid Glass）。
@@ -196,11 +198,26 @@ fun Modifier.liquidGlass(
     radius: Dp = 22.dp,
     strength: Float = 1f,
     tint: Color = Color.Transparent,
+    frosted: Boolean = true,
 ): Modifier = this
     .clip(RoundedCornerShape(radius))
     .drawWithCache {
         val r = radius.toPx()
-        onDrawBehind { drawLiquidGlass(dark, r, strength, tint) }
+        // 磨砂颗粒：玻璃不是纯光面，表面要有极细的雾面颗粒，才像「毛玻璃」
+        val frost = if (frosted) {
+            val rnd = Random(11)
+            val count = ((size.width * size.height) / 3400f).toInt().coerceIn(60, 700)
+            List(count) { Offset(rnd.nextFloat() * size.width, rnd.nextFloat() * size.height) }
+        } else {
+            emptyList()
+        }
+        onDrawBehind {
+            drawLiquidGlass(dark, r, strength, tint)
+            if (frost.isNotEmpty()) {
+                val dot = Color.White.copy(alpha = if (dark) 0.030f else 0.045f)
+                frost.forEach { drawCircle(dot, radius = 0.8f, center = it) }
+            }
+        }
     }
 
 /**
@@ -222,6 +239,35 @@ fun Modifier.yumiPanel(
             .clip(RoundedCornerShape(radius))
             .background(solid ?: c.raised)
     }
+}
+
+/**
+ * 玻璃 + 弹簧点击的手感组合：按下内缩、表面泛白，松开回弹。
+ * 页面里的玻璃按钮 / 卡片直接用它，就不需要再单独写 clickable。
+ */
+@Composable
+fun Modifier.glassClickable(
+    onClick: () -> Unit,
+    radius: Dp,
+    tint: Color = Color.Transparent,
+    strength: Float = 1f,
+    pressedScale: Float = 0.97f,
+): Modifier = composed {
+    val c = yumiColors
+    val source = rememberPressSource()
+    Modifier
+        .liquidGlass(c.isDark, radius, strength, tint)
+        .pressScale(
+            source = source,
+            pressedScale = pressedScale,
+            glow = if (c.isDark) 0.12f else 0.20f,
+            radius = radius,
+        )
+        .clickable(
+            interactionSource = source,
+            indication = null,
+            onClick = onClick,
+        )
 }
 
 /**

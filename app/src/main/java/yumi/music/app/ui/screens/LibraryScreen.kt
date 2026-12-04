@@ -46,12 +46,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import yumi.music.app.LibraryUiState
 import yumi.music.app.data.PlaylistInfo
+import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
 import yumi.music.app.playback.PlaybackUiState
 import yumi.music.app.ui.components.CoverArt
 import yumi.music.app.ui.components.EmptyState
 import yumi.music.app.ui.components.Label
+import yumi.music.app.ui.components.RoundIconButton
 import yumi.music.app.ui.components.SongRow
 import yumi.music.app.ui.components.YumiPill
 import yumi.music.model.Song
@@ -107,7 +109,12 @@ fun LibraryScreen(
                     Modifier
                         .clip(CircleShape)
                         .background(c.accent)
-                        .clickable { showCreate = true }
+                        .liquidClickable(
+                            onClick = { showCreate = true },
+                            pressedScale = 0.92f,
+                            glow = 0.12f,
+                            radius = 50.dp,
+                        )
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -277,7 +284,12 @@ private fun Segmented(
                     .weight(1f)
                     .clip(RoundedCornerShape(13.dp))
                     .background(c.accent.copy(alpha = alpha))
-                    .clickable { onSelect(index) }
+                    .liquidClickable(
+                        onClick = { onSelect(index) },
+                        pressedScale = 0.95f,
+                        glow = 0.08f,
+                        radius = 13.dp,
+                    )
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -309,7 +321,12 @@ private fun ListActionBar(
             Modifier
                 .clip(RoundedCornerShape(50))
                 .background(c.accent)
-                .clickable(onClick = onClick)
+                .liquidClickable(
+                    onClick = onClick,
+                    pressedScale = 0.92f,
+                    glow = 0.12f,
+                    radius = 50.dp,
+                )
                 .padding(horizontal = 14.dp, vertical = 9.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -331,7 +348,12 @@ private fun ListActionBar(
                 color = c.textDim,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onTrailing)
+                    .liquidClickable(
+                        onClick = onTrailing,
+                        pressedScale = 0.92f,
+                        glow = 0.07f,
+                        radius = 50.dp,
+                    )
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
@@ -349,7 +371,12 @@ private fun LocalPlaylistCard(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick),
+            .liquidClickable(
+                onClick = onClick,
+                pressedScale = 0.97f,
+                glow = 0.06f,
+                radius = 22.dp,
+            ),
     ) {
         Box {
             CoverArt(
@@ -361,22 +388,17 @@ private fun LocalPlaylistCard(
                 shape = RoundedCornerShape(22.dp),
                 showNote = true,
             )
-            IconButton(
-                onClick = onDelete,
+            RoundIconButton(
+                icon = Icons.Rounded.DeleteOutline,
+                contentDescription = "删除歌单",
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(4.dp)
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.35f)),
-            ) {
-                Icon(
-                    Icons.Rounded.DeleteOutline,
-                    contentDescription = "删除歌单",
-                    tint = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.size(16.dp),
-                )
-            }
+                    .padding(4.dp),
+                size = 30.dp,
+                tint = Color.White.copy(alpha = 0.85f),
+                background = Color.Black.copy(alpha = 0.35f),
+                onClick = onDelete,
+            )
         }
         Spacer(Modifier.height(9.dp))
         Text(
@@ -402,7 +424,12 @@ private fun NewPlaylistCard(modifier: Modifier = Modifier, onClick: () -> Unit) 
             .aspectRatio(0.82f)
             .yumiPanel(22.dp, solid = c.surface)
             .border(1.dp, c.hairline, RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick)
+            .liquidClickable(
+                onClick = onClick,
+                pressedScale = 0.97f,
+                glow = 0.07f,
+                radius = 22.dp,
+            )
             .padding(16.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -488,7 +515,12 @@ private fun CreatePlaylistDialog(
                         .weight(1f)
                         .clip(RoundedCornerShape(14.dp))
                         .border(1.dp, c.hairline, RoundedCornerShape(14.dp))
-                        .clickable(onClick = onDismiss)
+                        .liquidClickable(
+                            onClick = onDismiss,
+                            pressedScale = 0.95f,
+                            glow = 0.06f,
+                            radius = 14.dp,
+                        )
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -499,7 +531,13 @@ private fun CreatePlaylistDialog(
                         .weight(1f)
                         .clip(RoundedCornerShape(14.dp))
                         .background(if (name.isBlank()) c.accent.copy(alpha = 0.3f) else c.accent)
-                        .clickable(enabled = name.isNotBlank()) { onConfirm(name) }
+                        .liquidClickable(
+                            onClick = { onConfirm(name) },
+                            enabled = name.isNotBlank(),
+                            pressedScale = 0.95f,
+                            glow = 0.12f,
+                            radius = 14.dp,
+                        )
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -539,7 +577,12 @@ private fun DeletePlaylistDialog(name: String, onDismiss: () -> Unit, onConfirm:
                         .weight(1f)
                         .clip(RoundedCornerShape(14.dp))
                         .border(1.dp, c.hairline, RoundedCornerShape(14.dp))
-                        .clickable(onClick = onDismiss)
+                        .liquidClickable(
+                            onClick = onDismiss,
+                            pressedScale = 0.95f,
+                            glow = 0.06f,
+                            radius = 14.dp,
+                        )
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -550,7 +593,12 @@ private fun DeletePlaylistDialog(name: String, onDismiss: () -> Unit, onConfirm:
                         .weight(1f)
                         .clip(RoundedCornerShape(14.dp))
                         .background(c.ember)
-                        .clickable(onClick = onConfirm)
+                        .liquidClickable(
+                            onClick = onConfirm,
+                            pressedScale = 0.95f,
+                            glow = 0.14f,
+                            radius = 14.dp,
+                        )
                         .padding(vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {

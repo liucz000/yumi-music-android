@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import yumi.music.app.HomeUiState
 import yumi.music.app.Tab
+import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
 import yumi.music.app.playback.PlaybackUiState
@@ -109,7 +110,12 @@ fun HomeScreen(
                         Box(
                             Modifier
                                 .clip(CircleShape)
-                                .clickable { onSelectTab(Tab.Search) }
+                                .liquidClickable(
+                                    onClick = { onSelectTab(Tab.Search) },
+                                    pressedScale = 0.92f,
+                                    glow = 0.10f,
+                                    radius = 24.dp,
+                                )
                                 .background(c.surface)
                                 .border(1.dp, c.hairline, CircleShape)
                                 .padding(horizontal = 14.dp, vertical = 9.dp),
@@ -304,7 +310,12 @@ private fun HeroCard(
         modifier = modifier
             .height(206.dp)
             .yumiPanel(28.dp)
-            .clickable(onClick = onOpen),
+            .liquidClickable(
+                onClick = onOpen,
+                pressedScale = 0.98f,
+                glow = 0.09f,
+                radius = 28.dp,
+            ),
     ) {
         CoverArt(
             url = song.picUrl,
@@ -362,7 +373,12 @@ private fun HeroCard(
                 .size(54.dp)
                 .clip(CircleShape)
                 .background(c.accent)
-                .clickable(onClick = onPlay),
+                .liquidClickable(
+                    onClick = onPlay,
+                    pressedScale = 0.90f,
+                    glow = 0.16f,
+                    radius = 28.dp,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -387,7 +403,12 @@ private fun SongCard(
         modifier = Modifier
             .width(width)
             .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick),
+            .liquidClickable(
+                onClick = onClick,
+                pressedScale = 0.97f,
+                glow = 0.06f,
+                radius = 20.dp,
+            ),
     ) {
         Box {
             CoverArt(
@@ -440,7 +461,12 @@ private fun PlaylistCard(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick),
+            .liquidClickable(
+                onClick = onClick,
+                pressedScale = 0.97f,
+                glow = 0.06f,
+                radius = 22.dp,
+            ),
     ) {
         CoverArt(
             url = item.picUrl,

@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import yumi.music.app.design.grainOverlay
+import yumi.music.app.design.liquidClickable
+import yumi.music.app.design.liquidLongClickable
 import yumi.music.app.design.yumiColors
 import yumi.music.model.Song
 import kotlin.math.abs
@@ -194,7 +196,12 @@ fun SectionHeader(
                 color = c.textDim,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .clickable(onClick = onAction)
+                    .liquidClickable(
+                        onClick = onAction,
+                        pressedScale = 0.92f,
+                        glow = 0.07f,
+                        radius = 50.dp,
+                    )
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }
@@ -226,7 +233,12 @@ fun YumiPill(
                 color = if (selected) Color.Transparent else c.hairline,
                 shape = RoundedCornerShape(50),
             )
-            .clickable(onClick = onClick)
+            .liquidClickable(
+                onClick = onClick,
+                pressedScale = 0.94f,
+                glow = 0.10f,
+                radius = 50.dp,
+            )
             .padding(horizontal = 15.dp, vertical = 8.dp),
     ) {
         Text(
@@ -249,12 +261,18 @@ fun RoundIconButton(
     onClick: () -> Unit,
 ) {
     val c = yumiColors
-    IconButton(
-        onClick = onClick,
+    Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(background),
+            .background(background)
+            .liquidClickable(
+                onClick = onClick,
+                pressedScale = 0.93f,
+                glow = 0.12f,
+                radius = size / 2,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
@@ -287,7 +305,13 @@ fun SongRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .combinedClickable(onClick = onTap, onLongClick = onLongPress)
+            .liquidLongClickable(
+                onClick = onTap,
+                onLongClick = onLongPress ?: {},
+                pressedScale = 0.985f,
+                glow = 0.05f,
+                radius = 16.dp,
+            )
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -351,14 +375,13 @@ fun SongRow(
             modifier = Modifier.padding(horizontal = 8.dp),
         )
         if (onFavorite != null) {
-            IconButton(onClick = onFavorite, modifier = Modifier.size(38.dp)) {
-                Icon(
-                    imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                    contentDescription = if (isFavorite) "取消收藏" else "收藏",
-                    tint = if (isFavorite) c.ember else c.textFaint,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            RoundIconButton(
+                icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                contentDescription = if (isFavorite) "取消收藏" else "收藏",
+                size = 38.dp,
+                tint = if (isFavorite) c.ember else c.textFaint,
+                onClick = onFavorite,
+            )
         }
     }
 }

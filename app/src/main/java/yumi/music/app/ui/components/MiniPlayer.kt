@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import yumi.music.app.design.LiquidSheen
 import yumi.music.app.design.LocalGlassEnabled
+import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.liquidGlass
 import yumi.music.app.design.seedTint
 import yumi.music.app.design.yumiColors
@@ -96,7 +97,12 @@ fun MiniPlayer(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onOpen)
+                    .liquidClickable(
+                        onClick = onOpen,
+                        pressedScale = 0.99f,
+                        glow = 0.06f,
+                        radius = 22.dp,
+                    )
                     .padding(start = 10.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -134,28 +140,21 @@ fun MiniPlayer(
                         )
                     }
                 }
-                IconButton(
+                RoundIconButton(
+                    icon = if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = if (state.playing) "暂停" else "播放",
+                    size = 42.dp,
+                    tint = c.accentInk,
+                    background = c.accent,
                     onClick = onToggle,
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(c.accent),
-                ) {
-                    Icon(
-                        imageVector = if (state.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (state.playing) "暂停" else "播放",
-                        tint = c.accentInk,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-                IconButton(onClick = onNext, modifier = Modifier.size(42.dp)) {
-                    Icon(
-                        imageVector = Icons.Rounded.SkipNext,
-                        contentDescription = "下一首",
-                        tint = c.textDim,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
+                )
+                RoundIconButton(
+                    icon = Icons.Rounded.SkipNext,
+                    contentDescription = "下一首",
+                    size = 42.dp,
+                    tint = c.textDim,
+                    onClick = onNext,
+                )
             }
         }
     }

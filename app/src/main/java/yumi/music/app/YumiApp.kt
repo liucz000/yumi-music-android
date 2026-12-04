@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import yumi.music.app.design.AmbientBackdrop
 import yumi.music.app.design.LocalGlassEnabled
+import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.liquidGlass
 import yumi.music.app.design.seedTint
 import yumi.music.app.design.yumiColors
@@ -460,7 +461,12 @@ private fun TabEntry(
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .clickable(onClick = onClick),
+            .liquidClickable(
+                onClick = onClick,
+                pressedScale = 0.94f,
+                glow = 0.10f,
+                radius = 18.dp,
+            ),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -520,7 +526,12 @@ private fun SideRail(selected: Tab, onSelect: (Tab) -> Unit) {
                     .padding(horizontal = 10.dp, vertical = 5.dp)
                     .clip(RoundedCornerShape(18.dp))
                     .background(if (active) c.accent.copy(alpha = 0.12f) else Color.Transparent)
-                    .clickable { onSelect(item.tab) }
+                    .liquidClickable(
+                        onClick = { onSelect(item.tab) },
+                        pressedScale = 0.95f,
+                        glow = 0.08f,
+                        radius = 18.dp,
+                    )
                     .padding(vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -665,11 +676,17 @@ private fun SongActionSheet(
                     color = if (newName.isBlank()) c.textFaint else c.accent,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .clickable(enabled = newName.isNotBlank()) {
-                            val name = newName.trim()
-                            newName = ""
-                            onCreatePlaylist(name)
-                        }
+                        .liquidClickable(
+                            onClick = {
+                                val name = newName.trim()
+                                newName = ""
+                                onCreatePlaylist(name)
+                            },
+                            enabled = newName.isNotBlank(),
+                            pressedScale = 0.93f,
+                            glow = 0.08f,
+                            radius = 50.dp,
+                        )
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                 )
             }
