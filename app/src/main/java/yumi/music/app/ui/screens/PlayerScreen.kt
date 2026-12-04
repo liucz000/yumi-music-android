@@ -105,6 +105,7 @@ import yumi.music.app.playback.PlaybackUiState
 import yumi.music.app.ui.components.CoverArt
 import yumi.music.app.ui.components.EmptyState
 import yumi.music.app.ui.components.Label
+import yumi.music.app.ui.components.LiquidSlider
 import yumi.music.app.ui.components.RoundIconButton
 import yumi.music.app.ui.components.formatTime
 import yumi.music.model.Lyric
@@ -727,6 +728,7 @@ private fun Transport(
                         .yumiPanel(
                             radius = 26.dp,
                             tint = seedTint(state.song?.let { it.name + it.artist }, c.isDark),
+                            lift = true,
                         )
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 } else {
@@ -736,7 +738,7 @@ private fun Transport(
             .padding(top = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Slider(
+        LiquidSlider(
             value = progress,
             onValueChange = {
                 dragging = true
@@ -746,13 +748,6 @@ private fun Transport(
                 dragging = false
                 onSeek((dragValue * duration).toInt())
             },
-            colors = SliderDefaults.colors(
-                thumbColor = c.accent,
-                activeTrackColor = c.accent,
-                inactiveTrackColor = c.hairline,
-                activeTickColor = Color.Transparent,
-                inactiveTickColor = Color.Transparent,
-            ),
             modifier = Modifier.fillMaxWidth(),
         )
         Row(

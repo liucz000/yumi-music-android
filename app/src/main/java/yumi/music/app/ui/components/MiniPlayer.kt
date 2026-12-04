@@ -69,7 +69,7 @@ fun MiniPlayer(
                 .fillMaxWidth()
                 .then(
                     if (glass) {
-                        Modifier.liquidGlass(c.isDark, 22.dp, 1f, tint)
+                        Modifier.liquidGlass(c.isDark, 22.dp, 1f, tint, lift = true)
                     } else {
                         Modifier
                             .clip(RoundedCornerShape(22.dp))
