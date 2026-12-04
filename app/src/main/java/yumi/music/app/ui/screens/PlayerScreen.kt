@@ -1,5 +1,7 @@
 package yumi.music.app.ui.screens
 
+import android.os.Build
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -67,11 +69,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
@@ -81,12 +84,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawPlainBackdrop
+import com.kyant.backdrop.effects.blur as backdropBlur
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import yumi.music.MusicService
 import yumi.music.app.design.grainOverlay
 import yumi.music.app.design.LocalGlassBackdrop
 import yumi.music.app.design.LocalGlassEnabled
+import yumi.music.app.design.LocalPlayerBackdrop
 import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.liquidGlass
 import yumi.music.app.design.seedTint
@@ -124,6 +130,11 @@ fun PlayerScreen(
     val song = state.song
     val visible = remember { Animatable(0f) }
     val playerBackdrop = rememberLayerBackdrop()
+    val ambientBackdrop = LocalPlayerBackdrop.current ?: LocalGlassBackdrop.current
+    // 播放页本身就是一整块盖在应用上的毛玻璃：直接采样 Ambient 的虚化封面，重度模糊后铺满全屏
+    val glassPane = LocalGlassEnabled.current &&
+        ambientBackdrop != null &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     LaunchedEffect(Unit) {
         visible.animateTo(1f, tween(420))
     }
@@ -133,7 +144,43 @@ fun PlayerScreen(
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = visible.value }
-            .background(c.background),
+            .then(
+                if (glassPane) {
+                    Modifier.drawPlainBackdrop(
+                        backdrop = ambientBackdrop!!,
+                        shape = { RectangleShape },
+                        effects = {
+                            backdropBlur((if (c.isDark) 44f else 36f).dp.toPx())
+                        },
+                        exportedBackdrop = playerBackdrop,
+                        onDrawSurface = {
+                            // 磨砂的关键是这层奶白雾面：只模糊不加白，看上去仍是一张虚化照片
+                            drawRect(Color.White.copy(alpha = if (c.isDark) 0.16f else 0.30f))
+                            drawRect(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        c.background.copy(alpha = 0.16f),
+                                        c.background.copy(alpha = 0.38f),
+                                        c.background.copy(alpha = 0.72f),
+                                    ),
+                                ),
+                            )
+                            drawRect(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        Color.White.copy(alpha = if (c.isDark) 0.10f else 0.18f),
+                                        Color.Transparent,
+                                    ),
+                                    center = Offset(size.width * 0.22f, size.height * 0.10f),
+                                    radius = size.maxDimension * 0.55f,
+                                ),
+                            )
+                        },
+                    )
+                } else {
+                    Modifier.background(c.background)
+                },
+            ),
     ) {
         if (song == null) {
             Column(
@@ -162,7 +209,8 @@ fun PlayerScreen(
             return@Box
         }
 
-        // 背景：封面放大虚化 + 暖黑遮罩（录进本页自己的 backdrop，面板折射这一层）
+        // 非整页玻璃时：本页封面虚化背景（面板折射这一层）
+        if (!glassPane) {
         Box(
             Modifier
                 .matchParentSize()
@@ -226,6 +274,7 @@ fun PlayerScreen(
                     center = Offset(size.width * 0.08f, size.height * 0.96f),
                 )
             }
+        }
         }
 
         Column(

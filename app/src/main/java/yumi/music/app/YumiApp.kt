@@ -46,6 +46,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import yumi.music.app.design.AmbientBackdrop
 import yumi.music.app.design.LocalGlassEnabled
+import yumi.music.app.design.LocalPlayerBackdrop
 import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.liquidGlass
 import yumi.music.app.design.seedTint
@@ -79,6 +81,8 @@ import yumi.music.app.ui.screens.PlayerScreen
 import yumi.music.app.ui.screens.SearchScreen
 import yumi.music.app.ui.screens.StudioScreen
 import yumi.music.model.Song
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
 private data class TabItem(val tab: Tab, val label: String, val icon: ImageVector)
 
@@ -135,6 +139,13 @@ fun YumiApp(vm: YumiViewModel) {
             coverSeed = player.song?.let { "${it.name}${it.artist}" },
             coverUrl = player.song?.picUrl,
         ) {
+            // 播放页毛玻璃采样的是“打开播放页那一刻的主界面”，不是只有封面背景
+            val contentBackdrop = rememberLayerBackdrop()
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(if (showPlayer) Modifier.layerBackdrop(contentBackdrop) else Modifier),
+            ) {
             if (wide) {
                 Row(Modifier.fillMaxSize()) {
                     SideRail(
@@ -239,6 +250,7 @@ fun YumiApp(vm: YumiViewModel) {
                     )
                 }
             }
+            }
 
             // 全屏播放页
             AnimatedVisibility(
@@ -246,6 +258,7 @@ fun YumiApp(vm: YumiViewModel) {
                 enter = slideInVertically(tween(380)) { it / 3 } + fadeIn(tween(260)),
                 exit = slideOutVertically(tween(300)) { it / 3 } + fadeOut(tween(200)),
             ) {
+                CompositionLocalProvider(LocalPlayerBackdrop provides contentBackdrop) {
                 PlayerScreen(
                     state = player,
                     lyrics = lyrics,
@@ -265,6 +278,7 @@ fun YumiApp(vm: YumiViewModel) {
                     onPlayIndex = { index -> vm.playFrom(player.queue, index) },
                     onAddToPlaylist = { actionSong = it },
                 )
+                }
             }
 
             SnackbarHost(
