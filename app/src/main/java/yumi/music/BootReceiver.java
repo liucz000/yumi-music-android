@@ -21,7 +21,7 @@ public class BootReceiver extends BroadcastReceiver {
         if (!on) return;
 
         try {
-            Intent i = new Intent(context, MainActivity.class);
+            Intent i = new Intent(context, yumi.music.app.YumiActivity.class);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(i);
         } catch (Throwable t) {

@@ -1,38 +1,73 @@
-apply plugin: 'com.android.application'
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
 
 android {
-    compileSdkVersion 24
-    buildToolsVersion '28.0.3'
+    namespace 'yumi.music'
+    compileSdk 35
 
     defaultConfig {
         applicationId "yumi.music"
-        minSdkVersion 17
-        // v266：Android 14+ 起系统禁止安装 targetSdk<23 的包（Android 15/16/17 提高到 24），
-        // 原来 17 会被安装器直接判定 INSTALL_FAILED_DEPRECATED_SDK_VERSION，与未知来源授权无关。
-        targetSdkVersion 24
-        // v421 起固定为 999999：历史版本包也统一这个值，安装器才会允许低版本覆盖。
-        // 版本新旧由 versionName 末尾构建号判断，不要再把这里改小。
+        // 现代前端基线：Android 10（API 29）及以上
+        minSdk 29
+        targetSdk 35
+        // 历史版本包统一 999999，安装器才允许低版本覆盖；新旧由 versionName 判断
         versionCode 999999
-        versionName "1.0.0"
+        versionName "2.0.0"
     }
 
-    // 开源仓库不提交签名文件：没有 yumi.keystore 时用 debug 签名，仍可直接安装测试。
-    // 正式发布时把 keystore 放到 app/ 目录，并在 build.gradle 里补 signingConfigs。
-
+    // 开源仓库不提交签名文件：没有 yumi.keystore 时用 debug 签名，仍可直接安装测试
     buildTypes {
         release {
             minifyEnabled false
             signingConfig signingConfigs.debug
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_7
-        targetCompatibility JavaVersion.VERSION_1_7
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
-    lintOptions {
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+
+    lint {
         abortOnError false
         checkReleaseBuilds false
     }
+
+    packaging {
+        resources {
+            excludes += '/META-INF/{AL2.0,LGPL2.1}'
+        }
+    }
+}
+
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2024.10.01')
+    implementation 'androidx.core:core-ktx:1.15.0'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
+
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-graphics'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-extended'
+
+    implementation 'io.coil-kt:coil-compose:2.7.0'
+
+    debugImplementation 'androidx.compose.ui:ui-tooling'
 }

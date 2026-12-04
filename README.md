@@ -1,23 +1,51 @@
-# YUMI MUSIC · Android
+# YUMI MUSIC · Android 2.0
 
-多平台官方音源车机音乐播放器，原生 Java，适配 Android 4.2+ 老车机与 7.0+ 手机。
+多平台官方音源播放器。**后端架构原样保留，前端 UI 与交互整体重写**。
 
-![YUMI MUSIC Android 预览](docs/preview-android.png)
+- 原生 Android，最低 **Android 10（API 29）**，targetSdk 35
+- 前端：**Jetpack Compose + Material 3**，自研 *Afterglow / 余烬* 设计系统
+- 后端：`SourceHub` / `Api` / `Http` / `MusicService` / `store` 全部沿用 1.x，未引入任何第三方灰色音源
+- 自适应：手机竖屏用底部导航 + 悬浮迷你播放器；车机 / 平板横屏自动切换侧边导航 + 双栏播放页
 
-> 预览图为按 v1.0.0 实际布局绘制的界面示意，实机效果以 APK 为准。
+## 2.0 重写了什么
 
-## 下载
+| 层次 | 1.x | 2.0 |
+| --- | --- | --- |
+| 界面框架 | 单文件 `MainActivity`（2.6 万行）+ 手写 View | Compose 声明式 UI，按页面拆分 |
+| 设计语言 | 酷我车载深色 + 青绿强调 | Afterglow 深色 / 纸感浅色双主题，Instrument Serif + Manrope |
+| 导航 | 顶部 Tab + 侧栏 | 手机底部导航 / 车机侧边导航，自适应断点 |
+| 播放页 | 全屏 Overlay + 旋转封面 | 黑胶唱片、逐行滚动歌词、队列 BottomSheet |
+| 收藏 / 歌单 | 长按弹窗 | 统一 SongActionSheet，长按任意歌曲即可加入歌单 |
+| 动效 | View 动画 | Compose 转场、列表增删动画、唱片匀速旋转、氛围光晕 |
+| 兼容性 | minSdk 17 / targetSdk 24 | minSdk 29 / targetSdk 35，前台服务媒体类型、通知权限、分区存储 |
 
-- **APK**：见 [Releases](https://github.com/z915088581/yumi-music-android/releases) 的 `YUMI-MUSIC-1.0.0.apk`
-- 包名 `yumi.music`，`versionName 1.0.0`，`minSdk 17` / `targetSdk 24`
-- 约 28 MB，横屏车机布局，同时适配手机竖屏
+旧界面文件仍保留在仓库中（作为内部历史入口），但启动器、通知栏入口、开机自启全部指向新的 `app.YumiActivity`。
 
-## 这一版做了什么
+## 界面结构
 
-- **彻底剥离 SPlayer 中转与 UnblockNeteaseMusic 解灰**，不再请求任何第三方灰色线路
-- 搜索、取流、歌词全部走五家平台官方公开接口
-- 保留「自填接口」入口，可接自己的聚合网关
-- 保留原 YUMI 车机交互、皮肤、收藏、歌单、最近播放与播放状态
+```
+app/src/main/java/yumi/music/
+  app/
+    YumiActivity.kt          唯一启动入口：边到边、通知权限、主题壳、启动过场
+    YumiApp.kt               自适应外壳：侧边栏 / 底部导航 / 迷你播放器 / 全局歌单弹层
+    YumiViewModel.kt         页面状态 + 播放意图，唯一的状态聚合点
+    data/
+      MusicRepository.kt     前端 ↔ 后端唯一入口（线程调度 / 收藏 / 歌单 / 音源 / 音质）
+      Models.kt
+    playback/
+      PlayerController.kt    绑定 MusicService，把 getter 收敛为 StateFlow
+    design/
+      Theme.kt               色板、字体、形状、深/浅主题
+      Ambient.kt             光晕、颗粒、唱片质感
+    ui/
+      components/            CoverArt / SongRow / MiniPlayer / 通用控件
+      screens/               Home / Search / Library / CollectionDetail / Player / Studio
+  SourceHub.java             五源搜索 / 取流 / 歌词 / 跨源回退（未改）
+  Api.java                   业务门面（未改）
+  Http.java                  无依赖 HTTP/TLS（未改）
+  MusicService.java          播放内核 / 通知 / 媒体键（仅入口与可见性适配）
+  store/                     收藏、歌单、最近播放、播放状态（未改）
+```
 
 ## 五个官方音源
 
@@ -25,9 +53,9 @@
 | --- | --- | --- | --- | --- |
 | 网易云音乐 | ✅ | ✅ | ✅ | 官方 `cloudsearch` / `player/url` / `lyric` |
 | 酷狗音乐 | ✅ | ✅ | ✅ | `song_search_v2` + 移动端 `getSongInfo` + `krcs` 歌词 |
-| 酷我音乐 | ✅ | ✅ | ⚠️ | 老版公开搜索 + `anti.s`；歌词接口不稳定时显示“暂无歌词” |
+| 酷我音乐 | ✅ | ✅ | ⚠️ | 老版公开搜索 + `anti.s`；歌词接口不稳定时显示“纯音乐，请欣赏” |
 | QQ 音乐 | ✅ | ✅ | ✅ | `search_for_qq_cp` + `musicu.fcg` vkey + `fcg_query_lyric` |
-| 汽水音乐 | ⚠️ | ⚠️ | ✅ | 官方无公开搜索：粘贴分享链接 / `track_id` 解析；播放为官方试听流（约 60 秒） |
+| 汽水音乐 | ⚠️ | ⚠️ | ✅ | 粘贴分享链接 / `track_id` 解析；播放为官方试听流 |
 
 > VIP / 付费曲目在原平台不可播放时，会按歌名 + 歌手匹配其他官方平台的免费版本；全部不可用则明确提示，不切灰色源。
 
@@ -35,37 +63,27 @@
 
 要求：
 
-- JDK 11
-- Android SDK Platform 24
-- Build-Tools 28.0.3
-- `ANDROID_HOME` / `ANDROID_SDK_ROOT` 指向 SDK
+- JDK 17
+- Android SDK Platform 35、Build-Tools 35.0.0
+- Gradle 8.9+（仓库 wrapper 指向 8.9）
 
 ```bash
-./gradlew :app:assembleRelease
+./gradlew :app:assembleDebug
+# 产物：app/build/outputs/apk/debug/app-debug.apk
 ```
 
-产物在 `app/build/outputs/apk/release/app-release.apk`。
-
-仓库默认使用 debug 签名，方便直接构建安装；正式发布请替换 `app/build.gradle` 里的 signingConfig 为自己的 keystore。
+仓库默认使用 debug 签名，方便直接安装；正式发布请替换 `app/build.gradle` 里的 signingConfig。
 
 ## 自填接口
 
-主界面顶部「音源」按钮 → **自填接口**，填入自己的服务地址（例如 `http://192.168.1.20:36512`，末尾不要带 `/`）。
+主界面「调音台」可切换音源；自填网关协议仍见 [docs/API.md](docs/API.md)，任何实现 `/api/search`、`/api/play`、`/api/lyric` 的服务都能接入。2.0 为方便局域网 http 网关，`usesCleartextTraffic` 保持开启。
 
-App 会优先走这个地址的 `/api/search`、`/api/play`、`/api/lyric`。协议见 [docs/API.md](docs/API.md)，任何实现这些 JSON 端点的服务都能直接接入。
+## 兼容性说明（Android 10+）
 
-## 代码结构
-
-```
-app/src/main/java/yumi/music/
-  SourceHub.java     五源搜索/取流/歌词/跨源回退/汽水解析/自填接口
-  Api.java           兼容旧调用层的门面，音乐逻辑全部委托 SourceHub
-  Http.java          无第三方依赖的 HTTP/TLS 封装（兼容 4.2）
-  MusicService.java  播放服务，按 Song.source 路由
-  MainActivity.java  车机主界面、音源选择、自填接口弹窗
-  model/Song.java    增加 source / sid 字段
-  store/            收藏、歌单、最近播放、播放状态持久化 source/sid
-```
+- `MusicService` 声明 `foregroundServiceType="mediaPlayback"`，并申请 `FOREGROUND_SERVICE_MEDIA_PLAYBACK`
+- Android 13+ 首次启动请求 `POST_NOTIFICATIONS`；拒绝只影响媒体通知，不影响播放
+- 媒体权限改为 `READ_MEDIA_AUDIO`（Android 13+），旧系统回落到 `READ_EXTERNAL_STORAGE`
+- 全界面边到边，状态栏 / 导航栏图标随深浅主题自动切换
 
 ## 免责声明
 
