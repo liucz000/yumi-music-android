@@ -69,7 +69,7 @@ fun AmbientBackdrop(
                     .graphicsLayer {
                         scaleX = 1.25f
                         scaleY = 1.25f
-                        alpha = if (c.isDark) 0.66f else 0.48f
+                        alpha = if (c.isDark) 0.62f else 0.52f
                     }
                     .blur(25.dp),
             )
@@ -81,15 +81,15 @@ fun AmbientBackdrop(
                         if (c.isDark) {
                             Brush.verticalGradient(
                                 listOf(
-                                    Color.Black.copy(alpha = 0.34f),
-                                    Color.Black.copy(alpha = 0.72f),
+                                    Color.Black.copy(alpha = 0.16f),
+                                    Color.Black.copy(alpha = 0.44f),
                                 ),
                             )
                         } else {
                             Brush.verticalGradient(
                                 listOf(
-                                    Color.White.copy(alpha = 0.56f),
-                                    Color.White.copy(alpha = 0.84f),
+                                    Color.White.copy(alpha = 0.34f),
+                                    Color.White.copy(alpha = 0.62f),
                                 ),
                             )
                         },

@@ -90,9 +90,10 @@ private fun DrawScope.drawLiquidGlass(
     if (w <= 0f || h <= 0f) return
     val corner = CornerRadius(radius, radius)
 
-    // 1) 底：通透更清澈，磨砂更奶白
-    val topFill = if (dark) (if (clear) 0.035f else 0.10f) else (if (clear) 0.20f else 0.52f)
-    val bottomFill = if (dark) (if (clear) 0.012f else 0.04f) else (if (clear) 0.08f else 0.34f)
+    // 1) 底：只留一层几乎看不见的薄雾。
+    //    真正让它像玻璃的是背后被 blur/lens 处理过的封面，不是这层白色。
+    val topFill = if (dark) (if (clear) 0.010f else 0.040f) else (if (clear) 0.06f else 0.16f)
+    val bottomFill = if (dark) (if (clear) 0.004f else 0.016f) else (if (clear) 0.025f else 0.07f)
     drawRoundRect(
         brush = Brush.linearGradient(
             colors = listOf(
@@ -105,28 +106,28 @@ private fun DrawScope.drawLiquidGlass(
         cornerRadius = corner,
     )
 
-    // 下缘暗侧：玻璃的厚度
+    // 下缘极轻的暗侧，给白字一点底，不形成灰块
     drawRoundRect(
         brush = Brush.verticalGradient(
             colors = listOf(
                 Color.Transparent,
                 Color.Black.copy(
-                    alpha = (if (dark) (if (clear) 0.16f else 0.30f) else (if (clear) 0.05f else 0.12f)) * strength,
+                    alpha = (if (dark) (if (clear) 0.10f else 0.14f) else (if (clear) 0.03f else 0.06f)) * strength,
                 ),
             ),
-            startY = h * 0.52f,
+            startY = h * 0.55f,
             endY = h,
         ),
         cornerRadius = corner,
     )
 
-    // 2) 环境色：比之前更浓，封面颜色要真的透进来
+    // 2) 环境色：只渗一点点，不能把封面盖住
     if (tint.alpha > 0f) {
         drawRoundRect(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    tint.copy(alpha = (if (clear) 0.38f else 0.30f) * strength),
-                    tint.copy(alpha = 0.10f * strength),
+                    tint.copy(alpha = (if (clear) 0.10f else 0.14f) * strength),
+                    tint.copy(alpha = 0.04f * strength),
                     Color.Transparent,
                 ),
                 center = Offset(w * 0.88f, -h * 0.22f),
@@ -134,42 +135,15 @@ private fun DrawScope.drawLiquidGlass(
             ),
             cornerRadius = corner,
         )
-        drawRoundRect(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    tint.copy(alpha = 0.18f * strength),
-                    Color.Transparent,
-                ),
-                center = Offset(w * 0.05f, h * 1.10f),
-                radius = maxOf(w, h) * 0.85f,
-            ),
-            cornerRadius = corner,
-        )
     }
 
-    // 3) 镜面：左上柔光，通透档拉满
-    drawRoundRect(
-        brush = Brush.radialGradient(
-            colors = listOf(
-                Color.White.copy(
-                    alpha = (if (dark) (if (clear) 0.44f else 0.30f) else (if (clear) 0.74f else 0.66f)) * strength,
-                ),
-                Color.White.copy(alpha = (if (dark) 0.06f else 0.16f) * strength),
-                Color.Transparent,
-            ),
-            center = Offset(w * 0.10f, 0f),
-            radius = maxOf(w, h) * 0.70f,
-        ),
-        cornerRadius = corner,
-    )
-
-    // 顶部亮带（3dp 左右）
-    val bandH = (h * 0.10f).coerceIn(2f, 18f)
+    // 3) 镜面：只保留顶部一条很淡的亮带 + 左上一点柔光
+    val bandH = (h * 0.09f).coerceIn(2f, 16f)
     drawRoundRect(
         brush = Brush.verticalGradient(
             colors = listOf(
                 Color.White.copy(
-                    alpha = (if (dark) (if (clear) 0.32f else 0.26f) else (if (clear) 0.62f else 0.56f)) * strength,
+                    alpha = (if (dark) (if (clear) 0.14f else 0.20f) else (if (clear) 0.30f else 0.38f)) * strength,
                 ),
                 Color.Transparent,
             ),
@@ -178,58 +152,38 @@ private fun DrawScope.drawLiquidGlass(
         ),
         cornerRadius = corner,
     )
+    drawRoundRect(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color.White.copy(alpha = (if (dark) 0.08f else 0.18f) * strength),
+                Color.Transparent,
+            ),
+            center = Offset(w * 0.08f, 0f),
+            radius = maxOf(w, h) * 0.55f,
+        ),
+        cornerRadius = corner,
+    )
 
-    // 4) 色散：上冷下暖，通透档明显
+    // 4) 色散：1px 的冷/暖细边，透明玻璃只剩这一丝彩边
     drawRoundRect(
         brush = Brush.verticalGradient(
             colors = listOf(
-                Color(0xFF6FE3FF).copy(alpha = (if (clear) 0.30f else 0.08f) * strength),
+                Color(0xFF6FE3FF).copy(alpha = (if (clear) 0.22f else 0.10f) * strength),
                 Color.Transparent,
-                Color(0xFFFFB98F).copy(alpha = (if (clear) 0.24f else 0.07f) * strength),
+                Color(0xFFFFB98F).copy(alpha = (if (clear) 0.18f else 0.08f) * strength),
             ),
         ),
         cornerRadius = corner,
-        style = Stroke(1.5f),
+        style = Stroke(1.dp.toPx()),
     )
 
-    // 5) 透镜带：内圈 4.5–6.5dp 的折射过渡，玻璃边缘「有厚度」的关键
+    // 5) 外沿亮边：上缘一道细高光，侧边几乎消失
     drawRoundRect(
         brush = Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = (if (dark) 0.26f else 0.48f) * strength),
-                Color.Transparent,
-                Color.Black.copy(alpha = (if (dark) 0.22f else 0.09f) * strength),
-            ),
-            start = Offset(0f, 0f),
-            end = Offset(w, h),
-        ),
-        topLeft = Offset(1.5f, 1.5f),
-        size = Size((w - 3f).coerceAtLeast(1f), (h - 3f).coerceAtLeast(1f)),
-        cornerRadius = CornerRadius((radius - 1.5f).coerceAtLeast(0f)),
-        style = Stroke(if (clear) 4.5f else 6.5f),
-    )
-
-    // 底部反射边：下沿也有一道亮，玻璃才像被环境光包住
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                Color.Transparent,
-                Color.White.copy(alpha = (if (dark) 0.18f else 0.38f) * strength),
-            ),
-            startY = h * 0.84f,
-            endY = h,
-        ),
-        cornerRadius = corner,
-        style = Stroke(2.5f),
-    )
-
-    // 6) 外沿亮边
-    drawRoundRect(
-        brush = Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = (if (dark) 0.75f else 0.96f) * strength),
-                Color.White.copy(alpha = (if (dark) 0.14f else 0.35f) * strength),
-                Color.White.copy(alpha = (if (dark) 0.44f else 0.74f) * strength),
+                Color.White.copy(alpha = (if (dark) 0.55f else 0.78f) * strength),
+                Color.White.copy(alpha = (if (dark) 0.08f else 0.22f) * strength),
+                Color.White.copy(alpha = (if (dark) 0.18f else 0.42f) * strength),
             ),
             start = Offset(0f, 0f),
             end = Offset(w, h),
