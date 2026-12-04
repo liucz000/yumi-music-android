@@ -648,8 +648,7 @@ private fun SongActionSheet(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(c.raised)
+                    .yumiPanel(14.dp, solid = c.raised)
                     .padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

@@ -51,8 +51,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import yumi.music.app.design.LocalGlassEnabled
 import yumi.music.app.design.grainOverlay
 import yumi.music.app.design.liquidClickable
+import yumi.music.app.design.liquidGlass
 import yumi.music.app.design.liquidLongClickable
 import yumi.music.app.design.yumiColors
 import yumi.music.model.Song
@@ -224,10 +226,17 @@ fun YumiPill(
         if (selected) c.accentInk else c.textDim,
         label = "pillFg",
     )
+    val glass = LocalGlassEnabled.current
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .background(bg)
+            .then(
+                if (glass && !selected) {
+                    Modifier.liquidGlass(c.isDark, 50.dp, 0.9f)
+                } else {
+                    Modifier.background(bg)
+                },
+            )
             .border(
                 width = 1.dp,
                 color = if (selected) Color.Transparent else c.hairline,

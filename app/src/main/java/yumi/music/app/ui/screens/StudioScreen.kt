@@ -139,8 +139,7 @@ fun StudioScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(c.raised)
+                        .yumiPanel(16.dp, solid = c.raised)
                         .liquidClickable(
                             onClick = onToggleTheme,
                             pressedScale = 0.975f,
@@ -179,8 +178,7 @@ fun StudioScreen(
                     }
                     Box(
                         Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(c.surface)
+                            .yumiPanel(50.dp, solid = c.surface)
                             .padding(horizontal = 12.dp, vertical = 7.dp),
                     ) {
                         Text(
@@ -202,8 +200,7 @@ fun StudioScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(c.raised)
+                        .yumiPanel(16.dp, solid = c.raised)
                         .liquidClickable(
                             onClick = onToggleGlass,
                             pressedScale = 0.975f,
@@ -300,8 +297,8 @@ fun StudioScreen(
         }
 
         item {
-            SettingCard(number = "05", title = "关于 YUMI 2.7", desc = "") {
-                InfoRow("版本", "2.7.0 · Liquid Glass")
+            SettingCard(number = "05", title = "关于 YUMI 2.8", desc = "") {
+                InfoRow("版本", "2.8.0 · Liquid Glass")
                 InfoRow("最低系统", "Android 10（API 29）")
                 InfoRow("界面", "Jetpack Compose · Material 3")
                 InfoRow("后端", "SourceHub / MusicService 原样保留")

@@ -660,7 +660,20 @@ private fun QueueSheet(
     onSelect: (Int) -> Unit,
 ) {
     val c = yumiColors
-    Column(Modifier.padding(horizontal = 20.dp)) {
+    val glass = LocalGlassEnabled.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .then(
+                if (glass) {
+                    Modifier
+                        .yumiPanel(28.dp)
+                        .padding(horizontal = 20.dp, vertical = 16.dp)
+                } else {
+                    Modifier.padding(horizontal = 20.dp)
+                },
+            ),
+    ) {
         Label("Queue · 播放队列")
         Spacer(Modifier.height(6.dp))
         Text(

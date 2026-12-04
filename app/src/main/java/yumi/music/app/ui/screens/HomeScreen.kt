@@ -109,14 +109,13 @@ fun HomeScreen(
                         Spacer(Modifier.weight(1f))
                         Box(
                             Modifier
-                                .clip(CircleShape)
+                                .yumiPanel(50.dp, solid = c.surface)
                                 .liquidClickable(
                                     onClick = { onSelectTab(Tab.Search) },
                                     pressedScale = 0.92f,
                                     glow = 0.10f,
                                     radius = 24.dp,
                                 )
-                                .background(c.surface)
                                 .border(1.dp, c.hairline, CircleShape)
                                 .padding(horizontal = 11.dp, vertical = 7.dp),
                         ) {

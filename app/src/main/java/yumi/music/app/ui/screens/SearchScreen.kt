@@ -207,8 +207,7 @@ fun SearchScreen(
                     state.history.take(10).forEach { kw ->
                         Box(
                             Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(c.surface)
+                                .yumiPanel(50.dp, solid = c.surface)
                                 .border(1.dp, c.hairline, RoundedCornerShape(50))
                                 .liquidClickable(
                                     onClick = { onTapHistory(kw) },

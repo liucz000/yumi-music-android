@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import yumi.music.app.CollectionDetail
+import yumi.music.app.design.LocalGlassEnabled
 import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
@@ -60,7 +61,12 @@ fun CollectionDetailScreen(
     onRemove: ((Song) -> Unit)? = null,
 ) {
     val c = yumiColors
-    Box(Modifier.fillMaxSize().background(c.background)) {
+    val glass = LocalGlassEnabled.current
+    Box(
+        Modifier
+            .fillMaxSize()
+            .then(if (glass) Modifier else Modifier.background(c.background)),
+    ) {
         if (detail.cover.isNotBlank()) {
             AsyncImage(
                 model = detail.cover,
@@ -76,9 +82,9 @@ fun CollectionDetailScreen(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to c.background.copy(alpha = 0.35f),
-                            0.4f to c.background.copy(alpha = 0.82f),
-                            1f to c.background,
+                            0f to c.background.copy(alpha = if (glass) 0.08f else 0.35f),
+                            0.4f to c.background.copy(alpha = if (glass) 0.32f else 0.82f),
+                            1f to c.background.copy(alpha = if (glass) 0.55f else 1f),
                         ),
                     ),
             )
@@ -97,8 +103,7 @@ fun CollectionDetailScreen(
                 Box(
                     Modifier
                         .size(42.dp)
-                        .clip(CircleShape)
-                        .background(c.surface.copy(alpha = 0.7f))
+                        .yumiPanel(21.dp, solid = c.surface.copy(alpha = 0.7f))
                         .liquidClickable(
                             onClick = onBack,
                             pressedScale = 0.90f,
@@ -262,8 +267,7 @@ private fun DetailHead(
             if (detail.songs.isNotEmpty()) {
                 Box(
                     Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(c.surface.copy(alpha = 0.7f))
+                        .yumiPanel(50.dp, solid = c.surface.copy(alpha = 0.7f))
                         .liquidClickable(
                             onClick = {
                                 val start = (0 until detail.songs.size).random()
