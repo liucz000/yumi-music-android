@@ -32,6 +32,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.drawPlainBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
 import kotlin.random.Random
 
 /**
@@ -249,11 +252,28 @@ fun Modifier.liquidGlass(
 ): Modifier = composed {
     val style = LocalGlassStyle.current
     val clear = style == GlassStyle.Clear
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val radiusPx = with(density) { radius.toPx() }
+    val backdrop = LocalGlassBackdrop.current
     this
         .clip(RoundedCornerShape(radius))
-        .refractedBackdrop(radiusPx, style, strength)
+        .then(
+            if (backdrop != null) {
+                Modifier.drawPlainBackdrop(
+                    backdrop = backdrop,
+                    shape = { RoundedCornerShape(radius) },
+                    effects = {
+                        blur((if (clear) 4f else 7f).dp.toPx())
+                        lens(
+                            refractionHeight = (if (clear) 26f else 20f).dp.toPx(),
+                            refractionAmount = (if (clear) 34f else 26f).dp.toPx() * strength,
+                            depthEffect = true,
+                            chromaticAberration = clear,
+                        )
+                    },
+                )
+            } else {
+                Modifier
+            },
+        )
         .drawWithCache {
             val r = radius.toPx()
             // 磨砂颗粒：通透档也留一点，但更稀更淡，避免变成纯塑料光面

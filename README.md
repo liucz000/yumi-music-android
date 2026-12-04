@@ -1,4 +1,4 @@
-# YUMI MUSIC · Android 2.5
+# YUMI MUSIC · Android 2.6
 
 多平台官方音源播放器。**后端架构原样保留，前端 UI 与交互整体重写**。
 
@@ -27,21 +27,19 @@
 - 首页标题、Hero 卡、歌曲卡、迷你播放器、区块标题整体收紧 12–18%，竖屏一屏能看到更多内容
 - 新增 GitHub Actions 发布流程（`.github/workflows/android-release.yml`）：推送 main 构建 APK 存档，手动触发可发 Release
 
-## 真·折射玻璃（2.5）
+## 真·折射玻璃（2.5 → 2.6）
 
-2.4 及之前只是在半透明面板上画高光，玻璃后面其实没有「景」。2.5 换成真正的屏幕采样：
+2.5 先自己写了一套 AGSL 折射；2.6 按需求直接接入 [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
+的 **Backdrop** 引擎（`io.github.kyant0:backdrop:1.0.0`，Apache-2.0），不再维护自研着色器。
 
-| 层次 | 做法 |
+| 环节 | 实现 |
 | --- | --- |
-| 背景录制 | 把虚化封面 + 遮罩录进一个 GraphicsLayer，面板只读不写，不会递归 |
-| 位置对齐 | 面板用 `localPositionOf` 求出自己在背景里的偏移，把整块景平移进来 |
-| 折射 | AGSL 圆角 SDF 着色器按边缘距离弯曲采样坐标，越靠边弯得越狠；通透档 32dp、磨砂档 24dp |
-| 色散 | 同一像素按 RGB 分 7 次采样再偏移，边缘出现 iOS 那种彩虹细边 |
-| 模糊 | RenderEffect 链：先 3.5/6dp 高斯模糊再折射，磨砂档更雾 |
-| 兼容 | RuntimeShader 需要 Android 13（API 33），低版本自动回退到 2.4 的绘制方案 |
-
-实现参考 [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)（Apache-2.0）的折射着色器，
-按本项目 Compose 1.7 重写成最小实现，代码在 `design/Refraction.kt`。
+| 背景 | `AmbientBackdrop` 的虚化封面 + 遮罩挂 `Modifier.layerBackdrop()`，录进整屏 GraphicsLayer |
+| 面板 | `Modifier.drawPlainBackdrop(backdrop, shape, effects)`，库自己处理坐标平移、圆角裁切、离屏层 |
+| 效果链 | `blur(4/7dp)` → `lens(26/20dp, 34/26dp, depthEffect, chromaticAberration)`，先雾化再折射 |
+| 色散 | 通透档开 `chromaticAberration`，边缘出现 iOS 的彩色细边；磨砂档只留折射，更安静 |
+| 兼容 | RuntimeShader 需 Android 13（API 33），低版本库自动跳过 lens；模糊仍走 API 31+ RenderEffect |
+| 依赖升级 | 库要求 Kotlin 2.2 / Compose 1.9.4：Kotlin 2.0.21→2.2.21，Compose BOM 2024.10→2025.11 |
 
 ## 液态玻璃主题（2.1 新增）
 

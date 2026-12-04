@@ -17,7 +17,7 @@ android {
         targetSdk 35
         // 历史版本包统一 999999，安装器才允许低版本覆盖；新旧由 versionName 判断
         versionCode 999999
-        versionName "2.5.0"
+        versionName "2.6.0"
     }
 
     // 开源仓库不提交签名文件：本地放置 yumi.keystore + keystore.properties 时走正式签名，
@@ -78,7 +78,7 @@ android {
 }
 
 dependencies {
-    implementation platform('androidx.compose:compose-bom:2024.10.01')
+    implementation platform('androidx.compose:compose-bom:2025.11.00')
     implementation 'androidx.core:core-ktx:1.15.0'
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
@@ -90,6 +90,9 @@ dependencies {
     implementation 'androidx.compose.foundation:foundation'
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.compose.material:material-icons-extended'
+
+    // 液态玻璃：Kyant0/AndroidLiquidGlass 的 Backdrop 引擎（Apache-2.0）
+    implementation 'io.github.kyant0:backdrop:1.0.0'
 
     implementation 'io.coil-kt:coil-compose:2.7.0'
 
