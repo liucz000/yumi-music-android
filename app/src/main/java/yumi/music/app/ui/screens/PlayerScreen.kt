@@ -72,6 +72,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -86,6 +88,7 @@ import yumi.music.app.design.grainOverlay
 import yumi.music.app.design.LocalGlassBackdrop
 import yumi.music.app.design.LocalGlassEnabled
 import yumi.music.app.design.liquidClickable
+import yumi.music.app.design.liquidGlass
 import yumi.music.app.design.seedTint
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
@@ -196,6 +199,33 @@ fun PlayerScreen(
                     )
                     .grainOverlay(0.04f),
             )
+            val tint = seedTint(song.name + song.artist, c.isDark)
+            Canvas(Modifier.fillMaxSize()) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            tint.copy(alpha = if (c.isDark) 0.30f else 0.22f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * 0.86f, size.height * 0.10f),
+                        radius = size.minDimension * 0.85f,
+                    ),
+                    radius = size.minDimension * 0.85f,
+                    center = Offset(size.width * 0.86f, size.height * 0.10f),
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            c.ember.copy(alpha = if (c.isDark) 0.18f else 0.14f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * 0.08f, size.height * 0.96f),
+                        radius = size.minDimension * 0.8f,
+                    ),
+                    radius = size.minDimension * 0.8f,
+                    center = Offset(size.width * 0.08f, size.height * 0.96f),
+                )
+            }
         }
 
         Column(
@@ -379,6 +409,7 @@ private fun PlayerTopBar(
 @Composable
 private fun Vinyl(song: Song, playing: Boolean, size: androidx.compose.ui.unit.Dp) {
     val c = yumiColors
+    val tint = seedTint(song.name + song.artist, c.isDark)
     var angle by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(playing) {
         if (!playing) return@LaunchedEffect
@@ -395,54 +426,91 @@ private fun Vinyl(song: Song, playing: Boolean, size: androidx.compose.ui.unit.D
         modifier = Modifier.size(size),
         contentAlignment = Alignment.Center,
     ) {
+        // 唱片本体：深色黑胶，不再跟随主题变成一块白盘
         Canvas(Modifier.fillMaxSize()) {
-            drawCircle(c.raised)
-            val ringColor = Color.White.copy(alpha = 0.04f)
-            var r = this.size.minDimension * 0.47f
-            while (r > this.size.minDimension * 0.3f) {
-                drawCircle(ringColor, radius = r, style = Stroke(1f))
-                r -= 6.dp.toPx()
+            val r = this.size.minDimension * 0.5f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFF4A423A),
+                        Color(0xFF1A1714),
+                        Color(0xFF0B0A09),
+                    ),
+                    center = center,
+                    radius = r,
+                ),
+                radius = r,
+            )
+            // 封面主色从盘心渗出来
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        tint.copy(alpha = 0.20f),
+                        Color.Transparent,
+                    ),
+                    center = center,
+                    radius = r * 0.95f,
+                ),
+                radius = r * 0.95f,
+            )
+            val ringColor = Color.White.copy(alpha = 0.05f)
+            var ring = r * 0.94f
+            while (ring > r * 0.62f) {
+                drawCircle(ringColor, radius = ring, style = Stroke(1f))
+                ring -= 7.dp.toPx()
             }
+            // 上缘冷光、下缘暖光，唱片边缘有厚度
+            drawCircle(
+                brush = Brush.sweepGradient(
+                    listOf(
+                        Color.Transparent,
+                        Color.White.copy(alpha = 0.22f),
+                        Color.Transparent,
+                        Color(0xFFFFC9A0).copy(alpha = 0.12f),
+                        Color.Transparent,
+                    ),
+                ),
+                radius = r - 1.dp.toPx(),
+                style = Stroke(1.5.dp.toPx()),
+            )
         }
+
+        // 封面外面套一圈玻璃，像真正嵌在玻璃唱片里
         Box(
             Modifier
                 .size(size * 0.72f)
-                .graphicsLayer { rotationZ = angle }
-                .clip(CircleShape)
-                .background(c.raised),
+                .shadow(24.dp, CircleShape, clip = false)
+                .liquidGlass(c.isDark, size * 0.36f, 1f, tint)
+                .padding(4.dp),
         ) {
-            CoverArt(
-                url = song.picUrl,
-                seed = song.name + song.artist,
-                modifier = Modifier.fillMaxSize(),
-                shape = CircleShape,
-                showNote = true,
-            )
-            // 唱片中心孔
             Box(
                 Modifier
-                    .align(Alignment.Center)
-                    .size(14.dp)
-                    .clip(CircleShape)
-                    .background(c.background),
-            )
-            Box(
-                Modifier
-                    .align(Alignment.Center)
-                    .size(4.dp)
-                    .clip(CircleShape)
-                    .background(c.textFaint),
-            )
-        }
-        // 高光弧
-        Canvas(Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.sweepGradient(
-                    listOf(Color.Transparent, Color.White.copy(alpha = 0.06f), Color.Transparent),
-                ),
-                radius = this.size.minDimension * 0.47f,
-                style = Stroke(2.dp.toPx()),
-            )
+                    .fillMaxSize()
+                    .graphicsLayer { rotationZ = angle }
+                    .clip(CircleShape),
+            ) {
+                CoverArt(
+                    url = song.picUrl,
+                    seed = song.name + song.artist,
+                    modifier = Modifier.fillMaxSize(),
+                    shape = CircleShape,
+                    showNote = true,
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.Center)
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF0C0B0A)),
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.Center)
+                        .size(4.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.45f)),
+                )
+            }
         }
     }
 }
