@@ -32,6 +32,9 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,6 +43,7 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import coil.compose.AsyncImage
 import yumi.music.app.CollectionDetail
 import yumi.music.app.design.LocalGlassBackdrop
+import yumi.music.app.design.grainOverlay
 import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
@@ -77,21 +81,29 @@ fun CollectionDetailScreen(
                 model = detail.cover,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                colorFilter = ColorFilter.colorMatrix(
+                    ColorMatrix().apply { setToSaturation(1.4f) },
+                ),
                 modifier = Modifier
                     .fillMaxSize()
-                    .blur(60.dp),
-                alpha = 0.18f,
+                    .graphicsLayer {
+                        scaleX = 1.15f
+                        scaleY = 1.15f
+                        alpha = if (c.isDark) 0.74f else 0.62f
+                    }
+                    .blur(48.dp),
             )
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to c.background.copy(alpha = 0.35f),
-                            0.4f to c.background.copy(alpha = 0.82f),
-                            1f to c.background,
+                            0f to c.background.copy(alpha = 0.18f),
+                            0.4f to c.background.copy(alpha = 0.50f),
+                            1f to c.background.copy(alpha = 0.86f),
                         ),
-                    ),
+                    )
+                    .grainOverlay(0.035f),
             )
         }
         }

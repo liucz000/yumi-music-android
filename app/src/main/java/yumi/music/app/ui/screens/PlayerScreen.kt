@@ -69,6 +69,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -168,8 +171,17 @@ fun PlayerScreen(
                     model = song.picUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                    alpha = 0.4f,
+                    colorFilter = ColorFilter.colorMatrix(
+                        ColorMatrix().apply { setToSaturation(1.45f) },
+                    ),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = 1.18f
+                            scaleY = 1.18f
+                            alpha = if (c.isDark) 0.82f else 0.70f
+                        }
+                        .blur(46.dp),
                 )
             }
             Box(
@@ -177,12 +189,12 @@ fun PlayerScreen(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to c.background.copy(alpha = 0.55f),
-                            0.35f to c.background.copy(alpha = 0.78f),
-                            1f to c.background.copy(alpha = 0.98f),
+                            0f to c.background.copy(alpha = 0.26f),
+                            0.35f to c.background.copy(alpha = 0.52f),
+                            1f to c.background.copy(alpha = 0.88f),
                         ),
                     )
-                    .grainOverlay(0.05f),
+                    .grainOverlay(0.04f),
             )
         }
 
