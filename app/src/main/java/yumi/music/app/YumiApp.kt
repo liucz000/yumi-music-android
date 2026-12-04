@@ -3,6 +3,8 @@ package yumi.music.app
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -56,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,6 +70,7 @@ import yumi.music.app.design.AmbientBackdrop
 import yumi.music.app.design.LocalGlassEnabled
 import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.liquidGlass
+import yumi.music.app.design.liquidTouchGlow
 import yumi.music.app.design.seedTint
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
@@ -402,44 +407,66 @@ private fun AppContent(
 @Composable
 private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
     val c = yumiColors
-    if (LocalGlassEnabled.current) {
-        // 玻璃模式：底栏浮起来变成一颗胶囊，不和页面硬切一刀
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 9.dp),
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .liquidGlass(c.isDark, 22.dp, 1f, c.accent.copy(alpha = 0.55f)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                tabItems.forEach { item ->
-                    TabEntry(
-                        item = item,
-                        active = item.tab == selected,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onSelect(item.tab) },
-                    )
-                }
-            }
-        }
-        return
-    }
-    Column(
+    val glass = LocalGlassEnabled.current
+    Box(
         Modifier
             .fillMaxWidth()
-            .background(c.background.copy(alpha = 0.96f))
-            .navigationBarsPadding(),
+            .then(
+                if (glass) {
+                    // 玻璃模式：底栏浮起来变成一颗胶囊，不和页面硬切一刀
+                    Modifier
+                        .navigationBarsPadding()
+                        .padding(horizontal = 14.dp, vertical = 9.dp)
+                        .height(56.dp)
+                        .liquidGlass(c.isDark, 24.dp, 1f, c.accent.copy(alpha = 0.55f))
+                } else {
+                    Modifier
+                        .background(c.background.copy(alpha = 0.96f))
+                        .navigationBarsPadding()
+                        .height(60.dp)
+                        .drawBehind {
+                            drawLine(
+                                color = c.hairline,
+                                start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                                end = androidx.compose.ui.geometry.Offset(size.width, 0f),
+                                strokeWidth = 1.dp.toPx(),
+                            )
+                        }
+                },
+            ),
     ) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(c.hairline))
-        Row(
+        NavTabs(selected, onSelect)
+    }
+}
+
+/**
+ * 底部导航：选中态是一颗滑动的胶囊（参考 AndroidLiquidGlass 的 LiquidBottomTabs），
+ * 切换时用弹簧过渡，带一点过冲，比直接换色更有「液体」感。
+ */
+@Composable
+private fun NavTabs(selected: Tab, onSelect: (Tab) -> Unit) {
+    val c = yumiColors
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val count = tabItems.size
+        val index = tabItems.indexOfFirst { it.tab == selected }.coerceAtLeast(0)
+        val tabWidth = maxWidth / count
+        val offset by animateDpAsState(
+            targetValue = tabWidth * index,
+            animationSpec = spring(dampingRatio = 0.76f, stiffness = 380f),
+            label = "navPill",
+        )
+        Box(
             Modifier
-                .fillMaxWidth()
-                .height(60.dp),
+                .offset(x = offset)
+                .padding(horizontal = 5.dp, vertical = 5.dp)
+                .width(tabWidth - 10.dp)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(50))
+                .background(c.accent.copy(alpha = 0.15f))
+                .border(1.dp, c.accent.copy(alpha = 0.28f), RoundedCornerShape(50)),
+        )
+        Row(
+            Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabItems.forEach { item ->
@@ -470,7 +497,8 @@ private fun TabEntry(
                 pressedScale = 0.94f,
                 glow = 0.10f,
                 radius = 18.dp,
-            ),
+            )
+            .liquidTouchGlow(glow = 0.10f, radius = 42.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -536,6 +564,7 @@ private fun SideRail(selected: Tab, onSelect: (Tab) -> Unit) {
                         glow = 0.08f,
                         radius = 18.dp,
                     )
+                    .liquidTouchGlow(glow = 0.10f, radius = 48.dp)
                     .padding(vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {

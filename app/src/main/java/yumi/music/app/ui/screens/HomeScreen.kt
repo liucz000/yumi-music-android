@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import yumi.music.app.HomeUiState
 import yumi.music.app.Tab
 import yumi.music.app.design.liquidClickable
+import yumi.music.app.design.liquidTouchGlow
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
 import yumi.music.app.playback.PlaybackUiState
@@ -118,6 +119,7 @@ fun HomeScreen(
                                 )
                                 .background(c.surface)
                                 .border(1.dp, c.hairline, CircleShape)
+                                .liquidTouchGlow(glow = 0.18f, radius = 42.dp)
                                 .padding(horizontal = 11.dp, vertical = 7.dp),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -310,6 +312,7 @@ private fun HeroCard(
         modifier = modifier
             .height(168.dp)
             .yumiPanel(24.dp)
+            .liquidTouchGlow(glow = 0.09f, radius = 110.dp)
             .liquidClickable(
                 onClick = onOpen,
                 pressedScale = 0.98f,
@@ -373,6 +376,7 @@ private fun HeroCard(
                 .size(42.dp)
                 .clip(CircleShape)
                 .background(c.accent)
+                .liquidTouchGlow(glow = 0.24f, radius = 36.dp)
                 .liquidClickable(
                     onClick = onPlay,
                     pressedScale = 0.90f,
@@ -408,7 +412,8 @@ private fun SongCard(
                 pressedScale = 0.97f,
                 glow = 0.06f,
                 radius = 18.dp,
-            ),
+            )
+            .liquidTouchGlow(glow = 0.10f, radius = 80.dp),
     ) {
         Box {
             CoverArt(
@@ -466,7 +471,8 @@ private fun PlaylistCard(
                 pressedScale = 0.97f,
                 glow = 0.06f,
                 radius = 20.dp,
-            ),
+            )
+            .liquidTouchGlow(glow = 0.10f, radius = 90.dp),
     ) {
         CoverArt(
             url = item.picUrl,

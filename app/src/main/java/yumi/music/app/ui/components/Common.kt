@@ -54,6 +54,7 @@ import coil.compose.AsyncImage
 import yumi.music.app.design.grainOverlay
 import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.liquidLongClickable
+import yumi.music.app.design.liquidTouchGlow
 import yumi.music.app.design.yumiColors
 import yumi.music.model.Song
 import kotlin.math.abs
@@ -266,6 +267,7 @@ fun RoundIconButton(
             .size(size)
             .clip(CircleShape)
             .background(background)
+            .liquidTouchGlow(glow = 0.16f, radius = size)
             .liquidClickable(
                 onClick = onClick,
                 pressedScale = 0.93f,
