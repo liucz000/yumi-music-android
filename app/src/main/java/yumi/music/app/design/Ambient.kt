@@ -35,11 +35,19 @@ fun AmbientBackdrop(
 ) {
     val c = yumiColors
     val glass = LocalGlassEnabled.current
+    val style = LocalGlassStyle.current
     Box(modifier = modifier.background(c.background)) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .let { if (glass) it.blur(24.dp) else it }
+                .let {
+                    if (glass) {
+                        // 通透档只做轻虚化，保留封面色块；磨砂档压到雾面
+                        if (style == GlassStyle.Clear) it.blur(10.dp) else it.blur(26.dp)
+                    } else {
+                        it
+                    }
+                }
                 .drawWithCache {
                     val seedColor = coverSeed
                         ?.takeIf { it.isNotBlank() }

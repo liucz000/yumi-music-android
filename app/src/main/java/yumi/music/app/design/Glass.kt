@@ -49,6 +49,14 @@ import kotlin.random.Random
 
 val LocalGlassEnabled = staticCompositionLocalOf { false }
 
+/** 玻璃的两档质感：通透（清玻璃，强镜面/色散）与磨砂（雾面，重填充/颗粒）。 */
+enum class GlassStyle(val label: String, val desc: String) {
+    Frosted("磨砂", "雾面玻璃，重填充 + 密颗粒，车机强光下更耐看"),
+    Clear("通透", "清玻璃，弱填充 + 强镜面与色散，更接近 iOS 26"),
+}
+
+val LocalGlassStyle = staticCompositionLocalOf { GlassStyle.Frosted }
+
 /**
  * 把封面字符串转成玻璃的环境色：同一首歌永远得到同一个色相，
  * 切歌时面板颜色跟着换，玻璃后面始终「有景」。
@@ -71,7 +79,9 @@ private fun DrawScope.drawLiquidGlass(
     radius: Float,
     strength: Float,
     tint: Color,
+    style: GlassStyle,
 ) {
+    val clear = style == GlassStyle.Clear
     val w = size.width
     val h = size.height
     if (w <= 0f || h <= 0f) return
@@ -80,8 +90,12 @@ private fun DrawScope.drawLiquidGlass(
     // 1) 底：上亮下暗的极淡渐变，制造「玻璃被光穿过」的透明层
     val base = Brush.linearGradient(
         colors = listOf(
-            Color.White.copy(alpha = (if (dark) 0.14f else 0.62f) * strength),
-            Color.White.copy(alpha = (if (dark) 0.05f else 0.26f) * strength),
+            Color.White.copy(
+                alpha = (if (dark) (if (clear) 0.085f else 0.16f) else (if (clear) 0.40f else 0.68f)) * strength,
+            ),
+            Color.White.copy(
+                alpha = (if (dark) (if (clear) 0.025f else 0.06f) else (if (clear) 0.14f else 0.30f)) * strength,
+            ),
         ),
         start = Offset(0f, 0f),
         end = Offset(w * 0.7f, h),
@@ -92,7 +106,7 @@ private fun DrawScope.drawLiquidGlass(
     val innerShadow = Brush.verticalGradient(
         colors = listOf(
             Color.Transparent,
-            Color.Black.copy(alpha = (if (dark) 0.22f else 0.10f) * strength),
+            Color.Black.copy(alpha = (if (dark) (if (clear) 0.14f else 0.24f) else 0.08f) * strength),
         ),
         startY = h * 0.58f,
         endY = h,
@@ -125,7 +139,7 @@ private fun DrawScope.drawLiquidGlass(
     // 3) 镜面：左上角柔光团
     val specular = Brush.radialGradient(
         colors = listOf(
-            Color.White.copy(alpha = (if (dark) 0.20f else 0.55f) * strength),
+            Color.White.copy(alpha = (if (dark) (if (clear) 0.28f else 0.18f) else (if (clear) 0.62f else 0.50f)) * strength),
             Color.White.copy(alpha = (if (dark) 0.05f else 0.14f) * strength),
             Color.Transparent,
         ),
@@ -138,7 +152,7 @@ private fun DrawScope.drawLiquidGlass(
     val topBandHeight = (h * 0.16f).coerceIn(1f, 26f)
     val topBand = Brush.verticalGradient(
         colors = listOf(
-            Color.White.copy(alpha = (if (dark) 0.16f else 0.42f) * strength),
+            Color.White.copy(alpha = (if (dark) (if (clear) 0.22f else 0.14f) else (if (clear) 0.50f else 0.38f)) * strength),
             Color.Transparent,
         ),
         startY = 0f,
@@ -150,9 +164,9 @@ private fun DrawScope.drawLiquidGlass(
     drawRoundRect(
         brush = Brush.verticalGradient(
             colors = listOf(
-                Color(0xFF7CE7FF).copy(alpha = 0.10f * strength),
+                Color(0xFF7CE7FF).copy(alpha = (if (clear) 0.16f else 0.06f) * strength),
                 Color.Transparent,
-                Color(0xFFFFC7A8).copy(alpha = 0.08f * strength),
+                Color(0xFFFFC7A8).copy(alpha = (if (clear) 0.13f else 0.05f) * strength),
             ),
         ),
         cornerRadius = corner,
@@ -198,27 +212,30 @@ fun Modifier.liquidGlass(
     radius: Dp = 22.dp,
     strength: Float = 1f,
     tint: Color = Color.Transparent,
-    frosted: Boolean = true,
-): Modifier = this
-    .clip(RoundedCornerShape(radius))
-    .drawWithCache {
-        val r = radius.toPx()
-        // 磨砂颗粒：玻璃不是纯光面，表面要有极细的雾面颗粒，才像「毛玻璃」
-        val frost = if (frosted) {
+): Modifier = composed {
+    val style = LocalGlassStyle.current
+    val clear = style == GlassStyle.Clear
+    this
+        .clip(RoundedCornerShape(radius))
+        .drawWithCache {
+            val r = radius.toPx()
+            // 磨砂颗粒：通透档也留一点，但更稀更淡，避免变成纯塑料光面
             val rnd = Random(11)
-            val count = ((size.width * size.height) / 3400f).toInt().coerceIn(60, 700)
-            List(count) { Offset(rnd.nextFloat() * size.width, rnd.nextFloat() * size.height) }
-        } else {
-            emptyList()
-        }
-        onDrawBehind {
-            drawLiquidGlass(dark, r, strength, tint)
-            if (frost.isNotEmpty()) {
-                val dot = Color.White.copy(alpha = if (dark) 0.030f else 0.045f)
+            val divisor = if (clear) 9000f else 3200f
+            val maxCount = if (clear) 260 else 700
+            val count = ((size.width * size.height) / divisor).toInt().coerceIn(40, maxCount)
+            val frost = List(count) {
+                Offset(rnd.nextFloat() * size.width, rnd.nextFloat() * size.height)
+            }
+            onDrawBehind {
+                drawLiquidGlass(dark, r, strength, tint, style)
+                val dot = Color.White.copy(
+                    alpha = (if (dark) 0.030f else 0.045f) * (if (clear) 0.5f else 1f),
+                )
                 frost.forEach { drawCircle(dot, radius = 0.8f, center = it) }
             }
         }
-    }
+}
 
 /**
  * 面板的统一入口：玻璃开着就是液态玻璃，关着就是原来那块实色面板。
@@ -281,6 +298,7 @@ fun LiquidSheen(
     strength: Float = 1f,
 ) {
     if (!LocalGlassEnabled.current) return
+    if (LocalGlassStyle.current != GlassStyle.Clear) return
     val c = yumiColors
     val transition = rememberInfiniteTransition(label = "liquid-sheen")
     val progress by transition.animateFloat(

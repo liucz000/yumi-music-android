@@ -105,6 +105,7 @@ fun YumiApp(vm: YumiViewModel) {
     val lyrics by vm.lyrics.collectAsStateWithLifecycle()
     val dark by vm.darkTheme.collectAsStateWithLifecycle()
     val glass by vm.glassTheme.collectAsStateWithLifecycle()
+    val glassStyle by vm.glassStyle.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var actionSong by remember { mutableStateOf<Song?>(null) }
@@ -158,6 +159,7 @@ fun YumiApp(vm: YumiViewModel) {
                                     player = player,
                                     dark = dark,
                                     glass = glass,
+                                    glassStyle = glassStyle,
                                     wide = true,
                                     bottomPadding = contentBottom,
                                     onLongPress = { actionSong = it },
@@ -192,6 +194,7 @@ fun YumiApp(vm: YumiViewModel) {
                                 player = player,
                                 dark = dark,
                                 glass = glass,
+                                glassStyle = glassStyle,
                                 wide = false,
                                 bottomPadding = contentBottom,
                                 onLongPress = { actionSong = it },
@@ -322,6 +325,7 @@ private fun AppContent(
     player: yumi.music.app.playback.PlaybackUiState,
     dark: Boolean,
     glass: Boolean,
+    glassStyle: yumi.music.app.design.GlassStyle,
     wide: Boolean,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onLongPress: (Song) -> Unit,
@@ -384,12 +388,14 @@ private fun AppContent(
                 qualityIndex = vm.repository.qualityIndex,
                 dark = dark,
                 glass = glass,
+                glassStyle = glassStyle,
                 wide = wide,
                 bottomPadding = bottomPadding,
                 onSource = vm::setSource,
                 onQuality = vm::setQuality,
                 onToggleTheme = vm::toggleTheme,
                 onToggleGlass = vm::toggleGlass,
+                onGlassStyle = vm::setGlassStyle,
             )
         }
     }

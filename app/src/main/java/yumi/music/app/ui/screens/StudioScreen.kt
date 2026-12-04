@@ -31,8 +31,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import yumi.music.app.data.SourceOption
+import yumi.music.app.design.GlassStyle
 import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
@@ -48,12 +50,14 @@ fun StudioScreen(
     qualityIndex: Int,
     dark: Boolean,
     glass: Boolean,
+    glassStyle: GlassStyle,
     wide: Boolean,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onSource: (Int) -> Unit,
     onQuality: (Int) -> Unit,
     onToggleTheme: () -> Unit,
     onToggleGlass: () -> Unit,
+    onGlassStyle: (GlassStyle) -> Unit,
 ) {
     val c = yumiColors
     LazyColumn(
@@ -249,12 +253,55 @@ fun StudioScreen(
                         )
                     }
                 }
+                if (glass) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        GlassStyle.entries.forEach { option ->
+                            val active = option == glassStyle
+                            Column(
+                                Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        if (active) c.accent.copy(alpha = 0.15f) else Color.Transparent,
+                                    )
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (active) c.accent.copy(alpha = 0.45f) else c.hairline,
+                                        shape = RoundedCornerShape(14.dp),
+                                    )
+                                    .liquidClickable(
+                                        onClick = { onGlassStyle(option) },
+                                        pressedScale = 0.95f,
+                                        glow = 0.08f,
+                                        radius = 14.dp,
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                            ) {
+                                Text(
+                                    text = option.label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = if (active) c.accent else c.text,
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = option.desc,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = c.textFaint,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
         item {
-            SettingCard(number = "05", title = "关于 YUMI 2.1", desc = "") {
-                InfoRow("版本", "2.2.0 · Liquid Glass")
+            SettingCard(number = "05", title = "关于 YUMI 2.3", desc = "") {
+                InfoRow("版本", "2.3.0 · Liquid Glass")
                 InfoRow("最低系统", "Android 10（API 29）")
                 InfoRow("界面", "Jetpack Compose · Material 3")
                 InfoRow("后端", "SourceHub / MusicService 原样保留")

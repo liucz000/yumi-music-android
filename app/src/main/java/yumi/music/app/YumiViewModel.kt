@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import yumi.music.app.data.HomeFeed
 import yumi.music.app.data.MusicRepository
+import yumi.music.app.design.GlassStyle
 import yumi.music.app.data.PlaylistInfo
 import yumi.music.app.data.uid
 import yumi.music.app.playback.PlayerController
@@ -101,6 +102,11 @@ class YumiViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _glassTheme = MutableStateFlow(repository.glassEnabled)
     val glassTheme: StateFlow<Boolean> = _glassTheme.asStateFlow()
+
+    private val _glassStyle = MutableStateFlow(
+        if (prefs.getInt("glass_style", 0) == 1) GlassStyle.Clear else GlassStyle.Frosted
+    )
+    val glassStyle: StateFlow<GlassStyle> = _glassStyle.asStateFlow()
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -385,6 +391,13 @@ class YumiViewModel(app: Application) : AndroidViewModel(app) {
         _glassTheme.value = next
         repository.glassEnabled = next
         _messages.tryEmit(if (next) "液态玻璃：已开启" else "液态玻璃：已关闭")
+    }
+
+    fun setGlassStyle(style: GlassStyle) {
+        if (_glassStyle.value == style) return
+        _glassStyle.value = style
+        prefs.edit().putInt("glass_style", if (style == GlassStyle.Frosted) 0 else 1).apply()
+        _messages.tryEmit("玻璃质感：${style.label}")
     }
 
     fun showMessage(text: String) {

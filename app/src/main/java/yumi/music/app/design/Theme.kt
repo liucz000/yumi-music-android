@@ -240,6 +240,7 @@ val LocalYumiPalette = staticCompositionLocalOf {
 fun YumiTheme(
     darkTheme: Boolean = true,
     glass: Boolean = false,
+    glassStyle: GlassStyle = GlassStyle.Frosted,
     content: @Composable () -> Unit,
 ) {
     val palette = if (glass) {
@@ -311,6 +312,7 @@ fun YumiTheme(
     androidx.compose.runtime.CompositionLocalProvider(
         LocalYumiPalette provides palette,
         LocalGlassEnabled provides glass,
+        LocalGlassStyle provides glassStyle,
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkScheme else LightScheme,
