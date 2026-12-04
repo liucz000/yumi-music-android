@@ -153,7 +153,7 @@ public class MusicService extends Service {
     }
 
     public class LocalBinder extends Binder {
-        MusicService getService() {
+        public MusicService getService() {
             return MusicService.this;
         }
     }
@@ -1326,7 +1326,7 @@ public class MusicService extends Service {
     }
 
     private PendingIntent openAppPendingIntent() {
-        Intent i = new Intent(this, MainActivity.class);
+        Intent i = new Intent(this, yumi.music.app.YumiActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (android.os.Build.VERSION.SDK_INT >= 31) flags |= PI_IMMUTABLE;
@@ -1820,7 +1820,7 @@ public class MusicService extends Service {
                 public void onOpenApp(String page) {
                     hideFloatWindow();
                     try {
-                        Intent i = new Intent(MusicService.this, MainActivity.class);
+                        Intent i = new Intent(MusicService.this, yumi.music.app.YumiActivity.class);
                         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                         if (page != null) i.putExtra("yumi_page", page);
                         startActivity(i);
@@ -2684,7 +2684,7 @@ public class MusicService extends Service {
             public void onClick(android.view.View v) {
                 hideFloatWindow();
                 try {
-                    Intent i = new Intent(MusicService.this, MainActivity.class);
+                    Intent i = new Intent(MusicService.this, yumi.music.app.YumiActivity.class);
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(i);
                 } catch (Exception e) {

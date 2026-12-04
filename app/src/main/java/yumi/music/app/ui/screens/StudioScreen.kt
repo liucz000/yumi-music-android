@@ -1,0 +1,248 @@
+package yumi.music.app.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import yumi.music.app.data.SourceOption
+import yumi.music.app.design.yumiColors
+import yumi.music.app.ui.components.Label
+import yumi.music.app.ui.components.YumiPill
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun StudioScreen(
+    sources: List<SourceOption>,
+    sourceIndex: Int,
+    qualityLabels: List<String>,
+    qualityIndex: Int,
+    dark: Boolean,
+    wide: Boolean,
+    bottomPadding: androidx.compose.ui.unit.Dp,
+    onSource: (Int) -> Unit,
+    onQuality: (Int) -> Unit,
+    onToggleTheme: () -> Unit,
+) {
+    val c = yumiColors
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = if (wide) 40.dp else 20.dp,
+            end = if (wide) 40.dp else 20.dp,
+            top = if (wide) 30.dp else 14.dp,
+            bottom = bottomPadding,
+        ),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            Label("Studio · 调音台")
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "把声音\n调成你的。",
+                style = if (wide) MaterialTheme.typography.displayMedium
+                else MaterialTheme.typography.displaySmall,
+                color = c.text,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "播放内核、五源聚合与本地数据完全沿用 1.x 后端，只重写了面前的这一层。",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.textDim,
+            )
+            Spacer(Modifier.height(6.dp))
+        }
+
+        item {
+            SettingCard(number = "01", title = "音源优先级", desc = "自动会轮询五家官方接口；指定音源时只在单源内搜索。") {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    sources.forEach { src ->
+                        YumiPill(
+                            text = src.label,
+                            selected = src.index == sourceIndex,
+                            onClick = { onSource(src.index) },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Rounded.Wifi,
+                        contentDescription = null,
+                        tint = c.sage,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "当前：${sources.firstOrNull { it.index == sourceIndex }?.label ?: "自动"}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.textDim,
+                    )
+                }
+            }
+        }
+
+        item {
+            SettingCard(number = "02", title = "默认音质", desc = "取流失败时会自动按音质档位降级，再跨源匹配免费版本。") {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    qualityLabels.forEachIndexed { index, label ->
+                        YumiPill(
+                            text = label,
+                            selected = index == qualityIndex,
+                            onClick = { onQuality(index) },
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            SettingCard(number = "03", title = "外观", desc = "Afterglow 深色与纸感浅色，两套排版共用同一套设计令牌。") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(c.raised)
+                        .clickable(onClick = onToggleTheme)
+                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(c.accent.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (dark) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
+                            contentDescription = null,
+                            tint = c.accent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = if (dark) "余烬深色" else "纸感浅色",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = c.text,
+                        )
+                        Text(
+                            text = "点击切换主题",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.textFaint,
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(c.surface)
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                    ) {
+                        Text(
+                            text = "切换",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = c.textDim,
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            SettingCard(number = "04", title = "关于 YUMI 2.0", desc = "") {
+                InfoRow("版本", "2.0.0 · Afterglow")
+                InfoRow("最低系统", "Android 10（API 29）")
+                InfoRow("界面", "Jetpack Compose · Material 3")
+                InfoRow("后端", "SourceHub / MusicService 原样保留")
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "音乐版权归各平台与版权方所有。本项目仅用于个人学习与技术研究，请支持正版音乐。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textFaint,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingCard(
+    number: String,
+    title: String,
+    desc: String,
+    content: @Composable () -> Unit,
+) {
+    val c = yumiColors
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(c.surface.copy(alpha = 0.85f))
+            .border(1.dp, c.hairline, RoundedCornerShape(24.dp))
+            .padding(18.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            Text(
+                text = number,
+                style = MaterialTheme.typography.labelSmall,
+                color = c.accent,
+                modifier = Modifier.padding(top = 3.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, color = c.text)
+                if (desc.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(desc, style = MaterialTheme.typography.bodySmall, color = c.textDim)
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        content()
+    }
+}
+
+@Composable
+private fun InfoRow(key: String, value: String) {
+    val c = yumiColors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+    ) {
+        Text(key, style = MaterialTheme.typography.bodySmall, color = c.textFaint)
+        Spacer(Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodySmall, color = c.textDim)
+    }
+}

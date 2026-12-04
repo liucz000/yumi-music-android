@@ -18,4 +18,6 @@
     <color name="playing_bg">#262FC6C6</color>
     <color name="track_bg">#FF232A34</color>
     <color name="crash_bg">#FFF3F4F7</color>
+    <!-- v2.0 现代前端基底色 -->
+    <color name="bg_modern">#FF0C0B0A</color>
 </resources>
