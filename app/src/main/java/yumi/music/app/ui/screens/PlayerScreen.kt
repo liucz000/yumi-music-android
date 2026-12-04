@@ -54,6 +54,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -73,10 +74,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import yumi.music.MusicService
 import yumi.music.app.design.grainOverlay
+import yumi.music.app.design.LocalGlassBackdrop
 import yumi.music.app.design.LocalGlassEnabled
 import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.seedTint
@@ -113,17 +117,17 @@ fun PlayerScreen(
     val c = yumiColors
     val song = state.song
     val visible = remember { Animatable(0f) }
+    val playerBackdrop = rememberLayerBackdrop()
     LaunchedEffect(Unit) {
         visible.animateTo(1f, tween(420))
     }
 
+    CompositionLocalProvider(LocalGlassBackdrop provides playerBackdrop) {
     Box(
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = visible.value }
-            .background(
-                if (LocalGlassEnabled.current) Color.Transparent else c.background,
-            ),
+            .background(c.background),
     ) {
         if (song == null) {
             Column(
@@ -152,28 +156,35 @@ fun PlayerScreen(
             return@Box
         }
 
-        // 背景：封面放大虚化 + 暖黑遮罩
-        if (song.picUrl.isNotBlank()) {
-            AsyncImage(
-                model = song.picUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                alpha = 0.4f,
-            )
-        }
+        // 背景：封面放大虚化 + 暖黑遮罩（录进本页自己的 backdrop，面板折射这一层）
         Box(
             Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to c.background.copy(alpha = 0.55f),
-                        0.35f to c.background.copy(alpha = 0.78f),
-                        1f to c.background.copy(alpha = 0.98f),
-                    ),
+                .matchParentSize()
+                .background(c.background)
+                .layerBackdrop(playerBackdrop),
+        ) {
+            if (song.picUrl.isNotBlank()) {
+                AsyncImage(
+                    model = song.picUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    alpha = 0.4f,
                 )
-                .grainOverlay(0.05f),
-        )
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to c.background.copy(alpha = 0.55f),
+                            0.35f to c.background.copy(alpha = 0.78f),
+                            1f to c.background.copy(alpha = 0.98f),
+                        ),
+                    )
+                    .grainOverlay(0.05f),
+            )
+        }
 
         Column(
             Modifier
@@ -281,6 +292,7 @@ fun PlayerScreen(
                 }
             }
         }
+    }
     }
 
     if (showQueue) {

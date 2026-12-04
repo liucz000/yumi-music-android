@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -34,9 +35,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import coil.compose.AsyncImage
 import yumi.music.app.CollectionDetail
-import yumi.music.app.design.LocalGlassEnabled
+import yumi.music.app.design.LocalGlassBackdrop
 import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
@@ -61,12 +64,14 @@ fun CollectionDetailScreen(
     onRemove: ((Song) -> Unit)? = null,
 ) {
     val c = yumiColors
-    val glass = LocalGlassEnabled.current
-    Box(
-        Modifier
-            .fillMaxSize()
-            .then(if (glass) Modifier else Modifier.background(c.background)),
-    ) {
+    val detailBackdrop = rememberLayerBackdrop()
+    Box(Modifier.fillMaxSize().background(c.background)) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(c.background)
+                .layerBackdrop(detailBackdrop),
+        ) {
         if (detail.cover.isNotBlank()) {
             AsyncImage(
                 model = detail.cover,
@@ -82,14 +87,16 @@ fun CollectionDetailScreen(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to c.background.copy(alpha = if (glass) 0.08f else 0.35f),
-                            0.4f to c.background.copy(alpha = if (glass) 0.32f else 0.82f),
-                            1f to c.background.copy(alpha = if (glass) 0.55f else 1f),
+                            0f to c.background.copy(alpha = 0.35f),
+                            0.4f to c.background.copy(alpha = 0.82f),
+                            1f to c.background,
                         ),
                     ),
             )
         }
+        }
 
+        CompositionLocalProvider(LocalGlassBackdrop provides detailBackdrop) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
@@ -203,6 +210,7 @@ fun CollectionDetailScreen(
                     )
                 }
             }
+        }
         }
     }
 }
