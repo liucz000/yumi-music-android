@@ -54,6 +54,20 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Ensure debug keystore
+        run: |
+          # 仓库无正式签名时 release 会 initWith signingConfigs.debug；
+          # runner 上没有预生成的 debug.keystore，这里补一个（覆盖 AGP 的 XDG 路径）。
+          for DIR in "$HOME/.android" "$HOME/.config/.android"; do
+            KS="$DIR/debug.keystore"
+            mkdir -p "$DIR"
+            if [ ! -f "$KS" ]; then
+              keytool -genkeypair -keystore "$KS" -storepass android \
+                -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+                -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          done
+
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
