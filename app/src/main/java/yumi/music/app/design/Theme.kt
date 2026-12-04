@@ -239,9 +239,44 @@ val LocalYumiPalette = staticCompositionLocalOf {
 @Composable
 fun YumiTheme(
     darkTheme: Boolean = true,
+    glass: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val palette = if (darkTheme) {
+    val palette = if (glass) {
+        // 毛玻璃主题：面板换成半透明白，正文色与强调色沿用 Afterglow，
+        // 让「玻璃」只是材质变化，不是另一套配色。
+        if (darkTheme) {
+            YumiPalette(
+                background = Ink,
+                surface = Color(0x1FFFFFFF),
+                raised = Color(0x33FFFFFF),
+                text = Cream,
+                textDim = Color(0xC7AFA79B),
+                textFaint = Color(0x8A8A8177),
+                accent = Citron,
+                accentInk = Color(0xFF15180A),
+                ember = Ember,
+                sage = Sage,
+                hairline = Color(0x40FFFFFF),
+                isDark = true,
+            )
+        } else {
+            YumiPalette(
+                background = Paper,
+                surface = Color(0xABFFFFFF),
+                raised = Color(0xD9FFFFFF),
+                text = PaperInk,
+                textDim = PaperDim,
+                textFaint = Color(0xFF8C8175),
+                accent = Moss,
+                accentInk = PaperRaised,
+                ember = Color(0xFFB4441F),
+                sage = Color(0xFF2F5C4E),
+                hairline = Color(0x8CFFFFFF),
+                isDark = false,
+            )
+        }
+    } else if (darkTheme) {
         YumiPalette(
             background = Ink,
             surface = InkSoft,
@@ -273,7 +308,10 @@ fun YumiTheme(
         )
     }
 
-    androidx.compose.runtime.CompositionLocalProvider(LocalYumiPalette provides palette) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalYumiPalette provides palette,
+        LocalGlassEnabled provides glass,
+    ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkScheme else LightScheme,
             typography = YumiTypography,

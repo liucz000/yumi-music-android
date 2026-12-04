@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import yumi.music.app.data.SourceOption
 import yumi.music.app.design.yumiColors
+import yumi.music.app.design.yumiPanel
 import yumi.music.app.ui.components.Label
 import yumi.music.app.ui.components.YumiPill
 
@@ -44,11 +46,13 @@ fun StudioScreen(
     qualityLabels: List<String>,
     qualityIndex: Int,
     dark: Boolean,
+    glass: Boolean,
     wide: Boolean,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onSource: (Int) -> Unit,
     onQuality: (Int) -> Unit,
     onToggleTheme: () -> Unit,
+    onToggleGlass: () -> Unit,
 ) {
     val c = yumiColors
     LazyColumn(
@@ -180,8 +184,66 @@ fun StudioScreen(
         }
 
         item {
-            SettingCard(number = "04", title = "关于 YUMI 2.0", desc = "") {
-                InfoRow("版本", "2.0.0 · Afterglow")
+            SettingCard(
+                number = "04",
+                title = "液态玻璃",
+                desc = "面板换成折射玻璃：色散描边、镜面高光、跟随封面流动的环境色。"
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(c.raised)
+                        .clickable(onClick = onToggleGlass)
+                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(c.accent.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.BlurOn,
+                            contentDescription = null,
+                            tint = c.accent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = if (glass) "已开启 · Liquid Glass" else "未开启 · 实色面板",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = c.text,
+                        )
+                        Text(
+                            text = if (glass) "封面颜色会透进面板" else "点击切换玻璃材质",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.textFaint,
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (glass) c.accent.copy(alpha = 0.18f) else c.surface)
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                    ) {
+                        Text(
+                            text = if (glass) "关闭" else "开启",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (glass) c.accent else c.textDim,
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            SettingCard(number = "05", title = "关于 YUMI 2.1", desc = "") {
+                InfoRow("版本", "2.1.0 · Liquid Glass")
                 InfoRow("最低系统", "Android 10（API 29）")
                 InfoRow("界面", "Jetpack Compose · Material 3")
                 InfoRow("后端", "SourceHub / MusicService 原样保留")
@@ -207,9 +269,7 @@ private fun SettingCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(c.surface.copy(alpha = 0.85f))
-            .border(1.dp, c.hairline, RoundedCornerShape(24.dp))
+            .yumiPanel(24.dp, solid = c.surface.copy(alpha = 0.85f))
             .padding(18.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {

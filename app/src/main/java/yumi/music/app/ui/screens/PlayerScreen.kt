@@ -77,7 +77,10 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import yumi.music.MusicService
 import yumi.music.app.design.grainOverlay
+import yumi.music.app.design.LocalGlassEnabled
+import yumi.music.app.design.seedTint
 import yumi.music.app.design.yumiColors
+import yumi.music.app.design.yumiPanel
 import yumi.music.app.playback.PlaybackUiState
 import yumi.music.app.ui.components.CoverArt
 import yumi.music.app.ui.components.EmptyState
@@ -117,7 +120,9 @@ fun PlayerScreen(
         Modifier
             .fillMaxSize()
             .graphicsLayer { alpha = visible.value }
-            .background(c.background),
+            .background(
+                if (LocalGlassEnabled.current) Color.Transparent else c.background,
+            ),
     ) {
         if (song == null) {
             Column(
@@ -275,7 +280,7 @@ fun PlayerScreen(
     if (showQueue) {
         ModalBottomSheet(
             onDismissRequest = onQueueToggle,
-            containerColor = c.surface,
+            containerColor = if (LocalGlassEnabled.current) Color.Transparent else c.surface,
             contentColor = c.text,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
@@ -541,9 +546,22 @@ private fun Transport(
     var dragValue by remember { mutableFloatStateOf(0f) }
     val progress = if (dragging) dragValue else state.progress
 
+    val glass = LocalGlassEnabled.current
     Column(
         Modifier
             .fillMaxWidth()
+            .then(
+                if (glass) {
+                    Modifier
+                        .yumiPanel(
+                            radius = 26.dp,
+                            tint = seedTint(state.song?.let { it.name + it.artist }, c.isDark),
+                        )
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                } else {
+                    Modifier
+                },
+            )
             .padding(top = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import yumi.music.app.CollectionDetail
 import yumi.music.app.design.yumiColors
+import yumi.music.app.design.yumiPanel
 import yumi.music.app.playback.PlaybackUiState
 import yumi.music.app.ui.components.CoverArt
 import yumi.music.app.ui.components.EmptyState

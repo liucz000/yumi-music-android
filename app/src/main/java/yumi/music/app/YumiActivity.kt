@@ -66,7 +66,8 @@ class YumiActivity : ComponentActivity() {
 
         setContent {
             val dark by vm.darkTheme.collectAsStateWithLifecycle()
-            YumiTheme(darkTheme = dark) {
+            val glass by vm.glassTheme.collectAsStateWithLifecycle()
+            YumiTheme(darkTheme = dark, glass = glass) {
                 ApplySystemBars(dark = dark)
                 var showSplash by remember { mutableStateOf(true) }
                 LaunchedEffect(Unit) {

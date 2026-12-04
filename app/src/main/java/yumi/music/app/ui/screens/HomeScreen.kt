@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import yumi.music.app.HomeUiState
 import yumi.music.app.Tab
 import yumi.music.app.design.yumiColors
+import yumi.music.app.design.yumiPanel
 import yumi.music.app.playback.PlaybackUiState
 import yumi.music.app.ui.components.CoverArt
 import yumi.music.app.ui.components.EmptyState
@@ -302,8 +303,7 @@ private fun HeroCard(
     Box(
         modifier = modifier
             .height(206.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(c.raised)
+            .yumiPanel(28.dp)
             .clickable(onClick = onOpen),
     ) {
         CoverArt(
@@ -488,8 +488,7 @@ private fun HomeSkeleton(wide: Boolean) {
                     Modifier
                         .weight(1f)
                         .height(150.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(c.raised),
+                        .yumiPanel(22.dp),
                 )
             }
         }
@@ -500,8 +499,7 @@ private fun HomeSkeleton(wide: Boolean) {
                     .fillMaxWidth()
                     .padding(vertical = 6.dp)
                     .height(56.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(c.surface),
+                    .yumiPanel(16.dp, solid = c.surface),
             )
         }
     }

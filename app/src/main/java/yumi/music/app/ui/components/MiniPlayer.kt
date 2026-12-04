@@ -34,6 +34,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import yumi.music.app.design.LiquidSheen
+import yumi.music.app.design.LocalGlassEnabled
+import yumi.music.app.design.liquidGlass
+import yumi.music.app.design.seedTint
 import yumi.music.app.design.yumiColors
 import yumi.music.app.playback.PlaybackUiState
 
@@ -57,13 +61,25 @@ fun MiniPlayer(
         modifier = modifier,
     ) {
         val song = state.song ?: return@AnimatedVisibility
+        val glass = LocalGlassEnabled.current
+        val tint = seedTint(song.name + song.artist, c.isDark)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(c.surface.copy(alpha = 0.94f))
-                .border(1.dp, c.hairline, RoundedCornerShape(22.dp)),
+                .then(
+                    if (glass) {
+                        Modifier.liquidGlass(c.isDark, 22.dp, 1f, tint)
+                    } else {
+                        Modifier
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(c.surface.copy(alpha = 0.94f))
+                            .border(1.dp, c.hairline, RoundedCornerShape(22.dp))
+                    },
+                ),
         ) {
+            if (glass) {
+                LiquidSheen(Modifier.matchParentSize(), 22.dp)
+            }
             // 顶部进度
             Box(
                 Modifier

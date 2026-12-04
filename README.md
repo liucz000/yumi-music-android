@@ -1,9 +1,9 @@
-# YUMI MUSIC · Android 2.0
+# YUMI MUSIC · Android 2.1
 
 多平台官方音源播放器。**后端架构原样保留，前端 UI 与交互整体重写**。
 
 - 原生 Android，最低 **Android 10（API 29）**，targetSdk 35
-- 前端：**Jetpack Compose + Material 3**，自研 *Afterglow / 余烬* 设计系统
+- 前端：**Jetpack Compose + Material 3**，自研 *Afterglow / 余烬* 设计系统，可选 **Liquid Glass / 液态玻璃** 材质
 - 后端：`SourceHub` / `Api` / `Http` / `MusicService` / `store` 全部沿用 1.x，未引入任何第三方灰色音源
 - 自适应：手机竖屏用底部导航 + 悬浮迷你播放器；车机 / 平板横屏自动切换侧边导航 + 双栏播放页
 
@@ -21,6 +21,22 @@
 
 旧界面文件仍保留在仓库中（作为内部历史入口），但启动器、通知栏入口、开机自启全部指向新的 `app.YumiActivity`。
 
+## 液态玻璃主题（2.1 新增）
+
+2.1 在 Afterglow 之上加了一层可开关的 **Liquid Glass** 材质，不是简单把面板调成半透明：
+
+| 做法 | 实现 |
+| --- | --- |
+| 厚度 | 外 1px 亮边 + 内 1px 暗边 + 下缘内阴影，玻璃有实体感 |
+| 折射 | 上缘偏冷、下缘偏暖的色散描边，模拟白光穿过玻璃分离 |
+| 镜面 | 左上柔光团 + 顶部窄亮带，全应用共用同一束光 |
+| 环境色 | 面板从当前封面色相吸色，切歌时玻璃颜色跟着换 |
+| 流动光带 | 7.2 秒周期、低透明度的斜向高光（仅主要面板） |
+| 背景 | Android 12+ 用 RenderEffect 真虚化环境光；10/11 退化为浓晕染，省电 |
+
+开关在 **调音台 → 液态玻璃**，状态写入 `SkinStore.glass_bg`，重启保留；关闭后完全回到原来的实色面板。
+代码集中在 `design/Glass.kt`，面板统一走 `Modifier.yumiPanel(...)`，页面不需要感知当前是不是玻璃。
+
 ## 界面结构
 
 ```
@@ -36,7 +52,8 @@ app/src/main/java/yumi/music/
       PlayerController.kt    绑定 MusicService，把 getter 收敛为 StateFlow
     design/
       Theme.kt               色板、字体、形状、深/浅主题
-      Ambient.kt             光晕、颗粒、唱片质感
+      Ambient.kt             光晕、颗粒、唱片质感（玻璃模式下做虚化环境色）
+      Glass.kt               液态玻璃材质：厚度 / 色散 / 镜面 / 环境色 / 流动光带
     ui/
       components/            CoverArt / SongRow / MiniPlayer / 通用控件
       screens/               Home / Search / Library / CollectionDetail / Player / Studio

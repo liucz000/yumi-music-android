@@ -99,6 +99,9 @@ class YumiViewModel(app: Application) : AndroidViewModel(app) {
     private val _darkTheme = MutableStateFlow(prefs.getBoolean("dark", true))
     val darkTheme: StateFlow<Boolean> = _darkTheme.asStateFlow()
 
+    private val _glassTheme = MutableStateFlow(repository.glassEnabled)
+    val glassTheme: StateFlow<Boolean> = _glassTheme.asStateFlow()
+
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
@@ -375,6 +378,13 @@ class YumiViewModel(app: Application) : AndroidViewModel(app) {
         val next = !_darkTheme.value
         _darkTheme.value = next
         prefs.edit().putBoolean("dark", next).apply()
+    }
+
+    fun toggleGlass() {
+        val next = !_glassTheme.value
+        _glassTheme.value = next
+        repository.glassEnabled = next
+        _messages.tryEmit(if (next) "液态玻璃：已开启" else "液态玻璃：已关闭")
     }
 
     fun showMessage(text: String) {

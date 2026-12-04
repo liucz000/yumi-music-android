@@ -64,7 +64,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import yumi.music.app.design.AmbientBackdrop
+import yumi.music.app.design.LocalGlassEnabled
+import yumi.music.app.design.liquidGlass
+import yumi.music.app.design.seedTint
 import yumi.music.app.design.yumiColors
+import yumi.music.app.design.yumiPanel
 import yumi.music.app.ui.components.CoverArt
 import yumi.music.app.ui.components.MiniPlayer
 import yumi.music.app.ui.components.YumiPill
@@ -99,6 +103,7 @@ fun YumiApp(vm: YumiViewModel) {
     val showQueue by vm.showQueue.collectAsStateWithLifecycle()
     val lyrics by vm.lyrics.collectAsStateWithLifecycle()
     val dark by vm.darkTheme.collectAsStateWithLifecycle()
+    val glass by vm.glassTheme.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var actionSong by remember { mutableStateOf<Song?>(null) }
@@ -125,7 +130,10 @@ fun YumiApp(vm: YumiViewModel) {
         val contentBottom = if (wide) wideBottom else compactBottom
         val stateHolder = rememberSaveableStateHolder()
 
-        AmbientBackdrop(Modifier.fillMaxSize()) {
+        AmbientBackdrop(
+            Modifier.fillMaxSize(),
+            coverSeed = player.song?.let { "${it.name}${it.artist}" },
+        ) {
             if (wide) {
                 Row(Modifier.fillMaxSize()) {
                     SideRail(
@@ -148,6 +156,7 @@ fun YumiApp(vm: YumiViewModel) {
                                     library = library,
                                     player = player,
                                     dark = dark,
+                                    glass = glass,
                                     wide = true,
                                     bottomPadding = contentBottom,
                                     onLongPress = { actionSong = it },
@@ -181,6 +190,7 @@ fun YumiApp(vm: YumiViewModel) {
                                 library = library,
                                 player = player,
                                 dark = dark,
+                                glass = glass,
                                 wide = false,
                                 bottomPadding = contentBottom,
                                 onLongPress = { actionSong = it },
@@ -310,6 +320,7 @@ private fun AppContent(
     library: LibraryUiState,
     player: yumi.music.app.playback.PlaybackUiState,
     dark: Boolean,
+    glass: Boolean,
     wide: Boolean,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onLongPress: (Song) -> Unit,
@@ -371,11 +382,13 @@ private fun AppContent(
                 qualityLabels = vm.repository.qualityLabels,
                 qualityIndex = vm.repository.qualityIndex,
                 dark = dark,
+                glass = glass,
                 wide = wide,
                 bottomPadding = bottomPadding,
                 onSource = vm::setSource,
                 onQuality = vm::setQuality,
                 onToggleTheme = vm::toggleTheme,
+                onToggleGlass = vm::toggleGlass,
             )
         }
     }
@@ -384,6 +397,33 @@ private fun AppContent(
 @Composable
 private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
     val c = yumiColors
+    if (LocalGlassEnabled.current) {
+        // 玻璃模式：底栏浮起来变成一颗胶囊，不和页面硬切一刀
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 9.dp),
+        ) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(62.dp)
+                    .liquidGlass(c.isDark, 24.dp, 1f, c.accent.copy(alpha = 0.55f)),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabItems.forEach { item ->
+                    TabEntry(
+                        item = item,
+                        active = item.tab == selected,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSelect(item.tab) },
+                    )
+                }
+            }
+        }
+        return
+    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -398,30 +438,44 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabItems.forEach { item ->
-                val active = item.tab == selected
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable { onSelect(item.tab) },
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        item.icon,
-                        contentDescription = item.label,
-                        tint = if (active) c.accent else c.textFaint,
-                        modifier = Modifier.size(21.dp),
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        item.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (active) c.accent else c.textFaint,
-                    )
-                }
+                TabEntry(
+                    item = item,
+                    active = item.tab == selected,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onSelect(item.tab) },
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun TabEntry(
+    item: TabItem,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val c = yumiColors
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .clickable(onClick = onClick),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            item.icon,
+            contentDescription = item.label,
+            tint = if (active) c.accent else c.textFaint,
+            modifier = Modifier.size(21.dp),
+        )
+        Spacer(Modifier.height(5.dp))
+        Text(
+            item.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (active) c.accent else c.textFaint,
+        )
     }
 }
 
@@ -430,10 +484,17 @@ private fun SideRail(selected: Tab, onSelect: (Tab) -> Unit) {
     val c = yumiColors
     Column(
         Modifier
-            .width(96.dp)
+            .width(if (LocalGlassEnabled.current) 104.dp else 96.dp)
             .fillMaxHeight()
-            .background(c.background.copy(alpha = 0.55f))
-            .border(0.dp, Color.Transparent)
+            .then(
+                if (LocalGlassEnabled.current) {
+                    Modifier
+                        .padding(vertical = 10.dp, horizontal = 8.dp)
+                        .liquidGlass(c.isDark, 26.dp, 1f, c.accent.copy(alpha = 0.35f))
+                } else {
+                    Modifier.background(c.background.copy(alpha = 0.55f))
+                },
+            )
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(vertical = 18.dp),
@@ -499,13 +560,27 @@ private fun SongActionSheet(
 ) {
     val c = yumiColors
     var newName by remember { mutableStateOf("") }
+    val glass = LocalGlassEnabled.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = c.surface,
+        containerColor = if (glass) Color.Transparent else c.surface,
         contentColor = c.text,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(Modifier.padding(horizontal = 20.dp)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (glass) {
+                        Modifier
+                            .liquidGlass(c.isDark, 28.dp, 1f, seedTint(song.name + song.artist, c.isDark))
+                            .padding(top = 10.dp)
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(horizontal = 20.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 CoverArt(
                     url = song.picUrl,

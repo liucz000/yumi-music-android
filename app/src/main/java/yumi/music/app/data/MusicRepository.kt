@@ -169,6 +169,14 @@ class MusicRepository(context: Context) {
 
     val qualityLabels = listOf("超清", "高品", "中品", "低品")
 
+    /** 液态玻璃主题开关：1.x 时期存在 SkinStore 的 glass_bg，这里沿用同一份配置。 */
+    var glassEnabled: Boolean
+        get() = skin.glassBg > 0
+        set(value) {
+            skin.setGlassBg(if (value) 1 else 0)
+        }
+
+
     fun sourceLabel(index: Int): String =
         sources.firstOrNull { it.index == index }?.label ?: "自动"
 }

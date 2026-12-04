@@ -47,6 +47,7 @@ import androidx.compose.ui.window.Dialog
 import yumi.music.app.LibraryUiState
 import yumi.music.app.data.PlaylistInfo
 import yumi.music.app.design.yumiColors
+import yumi.music.app.design.yumiPanel
 import yumi.music.app.playback.PlaybackUiState
 import yumi.music.app.ui.components.CoverArt
 import yumi.music.app.ui.components.EmptyState
@@ -265,8 +266,7 @@ private fun Segmented(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(c.surface)
+            .yumiPanel(16.dp, solid = c.surface)
             .padding(4.dp),
     ) {
         labels.forEachIndexed { index, label ->
@@ -400,8 +400,7 @@ private fun NewPlaylistCard(modifier: Modifier = Modifier, onClick: () -> Unit) 
     Column(
         modifier = modifier
             .aspectRatio(0.82f)
-            .clip(RoundedCornerShape(22.dp))
-            .background(c.surface)
+            .yumiPanel(22.dp, solid = c.surface)
             .border(1.dp, c.hairline, RoundedCornerShape(22.dp))
             .clickable(onClick = onClick)
             .padding(16.dp),
@@ -447,8 +446,7 @@ private fun CreatePlaylistDialog(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(c.surface)
+                .yumiPanel(26.dp, solid = c.surface)
                 .border(1.dp, c.hairline, RoundedCornerShape(26.dp))
                 .padding(22.dp),
         ) {
@@ -463,8 +461,7 @@ private fun CreatePlaylistDialog(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(c.raised)
+                    .yumiPanel(14.dp, strength = 0.7f)
                     .border(1.dp, c.hairline, RoundedCornerShape(14.dp))
                     .padding(horizontal = 14.dp, vertical = 13.dp),
             ) {
@@ -524,8 +521,7 @@ private fun DeletePlaylistDialog(name: String, onDismiss: () -> Unit, onConfirm:
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(c.surface)
+                .yumiPanel(26.dp, solid = c.surface)
                 .border(1.dp, c.hairline, RoundedCornerShape(26.dp))
                 .padding(22.dp),
         ) {

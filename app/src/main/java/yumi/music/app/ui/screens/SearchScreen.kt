@@ -45,6 +45,7 @@ import yumi.music.app.SearchUiState
 import yumi.music.app.data.SourceOption
 import yumi.music.app.design.Citron
 import yumi.music.app.design.yumiColors
+import yumi.music.app.design.yumiPanel
 import yumi.music.app.playback.PlaybackUiState
 import yumi.music.app.ui.components.EmptyState
 import yumi.music.app.ui.components.Label
@@ -98,8 +99,7 @@ fun SearchScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(c.surface)
+                    .yumiPanel(18.dp, solid = c.surface)
                     .border(
                         width = if (focused) 1.5.dp else 1.dp,
                         color = if (focused) c.accent else c.hairline,
