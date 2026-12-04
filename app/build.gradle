@@ -18,11 +18,33 @@ android {
         versionName "2.0.0"
     }
 
-    // 开源仓库不提交签名文件：没有 yumi.keystore 时用 debug 签名，仍可直接安装测试
+    // 开源仓库不提交签名文件：本地放置 yumi.keystore + keystore.properties 时走正式签名，
+    // 可覆盖安装 1.x 版本；两者都不存在时回落 debug 签名，仍可直接安装测试。
+    // 密码只存放于不入库的 keystore.properties，不要写进本文件。
+    signingConfigs {
+        release {
+            def propsFile = rootProject.file('keystore.properties')
+            def props = new Properties()
+            if (propsFile.exists()) {
+                propsFile.withInputStream { props.load(it) }
+            }
+            def storeFileRel = props.getProperty('storeFile')
+            def ks = storeFileRel ? rootProject.file(storeFileRel) : file('yumi.keystore')
+            if (ks.exists() && props.getProperty('storePassword')) {
+                storeFile ks
+                storePassword props.getProperty('storePassword')
+                keyAlias props.getProperty('keyAlias')
+                keyPassword props.getProperty('keyPassword')
+            } else {
+                initWith signingConfigs.debug
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

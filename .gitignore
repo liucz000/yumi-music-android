@@ -9,3 +9,6 @@ captures/
 
 # Kotlin session dir
 .kotlin/
+
+# 本地签名配置（含密码，禁止入库）
+keystore.properties
