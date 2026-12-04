@@ -128,6 +128,7 @@ fun PlayerScreen(
 ) {
     val c = yumiColors
     val song = state.song
+    val pageTint = song?.let { seedTint(it.name + it.artist, c.isDark) } ?: c.accent
     val visible = remember { Animatable(0f) }
     val playerBackdrop = rememberLayerBackdrop()
     val ambientBackdrop = LocalPlayerBackdrop.current ?: LocalGlassBackdrop.current
@@ -153,6 +154,17 @@ fun PlayerScreen(
                             backdropBlur((if (c.isDark) 44f else 36f).dp.toPx())
                         },
                         exportedBackdrop = playerBackdrop,
+                        onDrawBehind = {
+                            // 兜底层：即使玻璃层没采到内容，也不会把主界面直接透出来
+                            drawRect(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        pageTint.copy(alpha = 1f),
+                                        c.background,
+                                    ),
+                                ),
+                            )
+                        },
                         onDrawSurface = {
                             // 磨砂的关键是这层奶白雾面：只模糊不加白，看上去仍是一张虚化照片
                             drawRect(Color.White.copy(alpha = if (c.isDark) 0.16f else 0.30f))

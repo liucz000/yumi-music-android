@@ -144,7 +144,7 @@ fun YumiApp(vm: YumiViewModel) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .then(if (showPlayer) Modifier.layerBackdrop(contentBackdrop) else Modifier),
+                    .layerBackdrop(contentBackdrop),
             ) {
             if (wide) {
                 Row(Modifier.fillMaxSize()) {
