@@ -135,6 +135,7 @@ fun YumiApp(vm: YumiViewModel) {
         AmbientBackdrop(
             Modifier.fillMaxSize(),
             coverSeed = player.song?.let { "${it.name}${it.artist}" },
+            coverUrl = player.song?.picUrl,
         ) {
             if (wide) {
                 Row(Modifier.fillMaxSize()) {

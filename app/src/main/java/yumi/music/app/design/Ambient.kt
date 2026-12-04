@@ -1,5 +1,6 @@
 package yumi.music.app.design
 
+import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,9 +13,14 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -23,100 +29,149 @@ import kotlin.random.Random
  * 所有页面共用，保证「同一个房间」的空间感，而不是每页一张纯色卡片。
  *
  * 液态玻璃模式（[LocalGlassEnabled]）下切换成「被磨砂的景」：
- * 三到四团更大的环境色光晕（强调色 / 余烬色 / 当前封面的色相），
- * 再整体做一次 RenderEffect 虚化，玻璃面板透出来的颜色才有层次。
+ * Android 12+ 直接把当前封面放大、加饱和、重虚化后铺满整屏（iOS 玻璃后面也是一张被虚化的景），
+ * 再压一层渐变遮罩保证文字对比；没有封面或系统低于 12 时退化为四团更浓的环境色。
  */
 @Composable
 fun AmbientBackdrop(
     modifier: Modifier = Modifier,
     glow: Boolean = true,
     coverSeed: String? = null,
+    coverUrl: String? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val c = yumiColors
     val glass = LocalGlassEnabled.current
     val style = LocalGlassStyle.current
+
     Box(modifier = modifier.background(c.background)) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .let {
-                    if (glass) {
-                        // 通透档只做轻虚化，保留封面色块；磨砂档压到雾面
-                        if (style == GlassStyle.Clear) it.blur(10.dp) else it.blur(26.dp)
-                    } else {
-                        it
+        if (glass && !coverUrl.isNullOrBlank() && Build.VERSION.SDK_INT >= 31) {
+            // 真实封面的虚化景：放大 1.25 倍避免模糊后边缘露底
+            AsyncImage(
+                model = coverUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                colorFilter = ColorFilter.colorMatrix(
+                    ColorMatrix().apply { setToSaturation(1.6f) },
+                ),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = 1.25f
+                        scaleY = 1.25f
+                        alpha = if (c.isDark) 0.66f else 0.48f
                     }
-                }
-                .drawWithCache {
-                    val seedColor = coverSeed
-                        ?.takeIf { it.isNotBlank() }
-                        ?.let { Color.hsv(hueOf(it), if (c.isDark) 0.52f else 0.42f, if (c.isDark) 0.72f else 0.92f) }
-                        ?: c.accent
-
-                    val topGlow = Brush.radialGradient(
-                        colors = listOf(
-                            c.accent.copy(alpha = if (c.isDark) 0.13f else 0.22f),
-                            Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.86f, size.height * 0.02f),
-                        radius = size.minDimension * 1.05f,
-                    )
-                    val bottomGlow = Brush.radialGradient(
-                        colors = listOf(
-                            c.ember.copy(alpha = if (c.isDark) 0.10f else 0.14f),
-                            Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.04f, size.height * 0.96f),
-                        radius = size.minDimension * 0.95f,
-                    )
-
-                    // 玻璃模式：更大、更饱和、位置更靠中间的几团环境光
-                    val glassTop = Brush.radialGradient(
-                        colors = listOf(
-                            seedColor.copy(alpha = if (c.isDark) 0.34f else 0.42f),
-                            seedColor.copy(alpha = 0.08f),
-                            Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.78f, size.height * 0.08f),
-                        radius = size.minDimension * 1.15f,
-                    )
-                    val glassBottom = Brush.radialGradient(
-                        colors = listOf(
-                            c.ember.copy(alpha = if (c.isDark) 0.28f else 0.30f),
-                            Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.12f, size.height * 0.92f),
-                        radius = size.minDimension * 1.0f,
-                    )
-                    val glassMid = Brush.radialGradient(
-                        colors = listOf(
-                            c.accent.copy(alpha = if (c.isDark) 0.16f else 0.20f),
-                            Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.28f, size.height * 0.42f),
-                        radius = size.minDimension * 0.75f,
-                    )
-
-                    val grain = grainPoints(size.width.toInt(), size.height.toInt())
-                    onDrawBehind {
-                        if (glass) {
-                            if (glow) {
-                                drawRect(glassTop)
-                                drawRect(glassBottom)
-                                drawRect(glassMid)
-                            }
-                            drawGrain(grain, if (c.isDark) 0.018f else 0.025f)
+                    .blur(25.dp),
+            )
+            // 遮罩：深色压到能读字，浅色提亮到不脏
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        if (c.isDark) {
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Black.copy(alpha = 0.34f),
+                                    Color.Black.copy(alpha = 0.72f),
+                                ),
+                            )
                         } else {
-                            if (glow) {
-                                drawRect(topGlow)
-                                drawRect(bottomGlow)
-                            }
-                            drawGrain(grain, if (c.isDark) 0.035f else 0.05f)
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.56f),
+                                    Color.White.copy(alpha = 0.84f),
+                                ),
+                            )
+                        },
+                    ),
+            )
+        } else {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .let {
+                        if (glass) {
+                            if (style == GlassStyle.Clear) it.blur(12.dp) else it.blur(26.dp)
+                        } else {
+                            it
                         }
                     }
-                },
-        ) { }
+                    .drawWithCache {
+                        val seedColor = coverSeed
+                            ?.takeIf { it.isNotBlank() }
+                            ?.let {
+                                Color.hsv(
+                                    hue = hueOf(it),
+                                    saturation = if (c.isDark) 0.60f else 0.48f,
+                                    value = if (c.isDark) 0.78f else 0.95f,
+                                )
+                            }
+                            ?: c.accent
+
+                        val topGlow = Brush.radialGradient(
+                            colors = listOf(
+                                c.accent.copy(alpha = if (c.isDark) 0.13f else 0.22f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(size.width * 0.86f, size.height * 0.02f),
+                            radius = size.minDimension * 1.05f,
+                        )
+                        val bottomGlow = Brush.radialGradient(
+                            colors = listOf(
+                                c.ember.copy(alpha = if (c.isDark) 0.10f else 0.14f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(size.width * 0.04f, size.height * 0.96f),
+                            radius = size.minDimension * 0.95f,
+                        )
+
+                        // 玻璃模式：更大、更饱和、位置更靠中间的几团环境光
+                        val glassTop = Brush.radialGradient(
+                            colors = listOf(
+                                seedColor.copy(alpha = if (c.isDark) 0.52f else 0.55f),
+                                seedColor.copy(alpha = 0.14f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(size.width * 0.78f, size.height * 0.08f),
+                            radius = size.minDimension * 1.15f,
+                        )
+                        val glassBottom = Brush.radialGradient(
+                            colors = listOf(
+                                c.ember.copy(alpha = if (c.isDark) 0.44f else 0.40f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(size.width * 0.12f, size.height * 0.92f),
+                            radius = size.minDimension * 1.0f,
+                        )
+                        val glassMid = Brush.radialGradient(
+                            colors = listOf(
+                                c.accent.copy(alpha = if (c.isDark) 0.23f else 0.26f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(size.width * 0.28f, size.height * 0.42f),
+                            radius = size.minDimension * 0.75f,
+                        )
+
+                        val grain = grainPoints(size.width.toInt(), size.height.toInt())
+                        onDrawBehind {
+                            if (glass) {
+                                if (glow) {
+                                    drawRect(glassTop)
+                                    drawRect(glassBottom)
+                                    drawRect(glassMid)
+                                }
+                                drawGrain(grain, if (c.isDark) 0.018f else 0.025f)
+                            } else {
+                                if (glow) {
+                                    drawRect(topGlow)
+                                    drawRect(bottomGlow)
+                                }
+                                drawGrain(grain, if (c.isDark) 0.035f else 0.05f)
+                            }
+                        }
+                    },
+            ) { }
+        }
         content()
     }
 }

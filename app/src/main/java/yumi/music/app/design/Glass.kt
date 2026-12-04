@@ -87,117 +87,151 @@ private fun DrawScope.drawLiquidGlass(
     if (w <= 0f || h <= 0f) return
     val corner = CornerRadius(radius, radius)
 
-    // 1) 底：上亮下暗的极淡渐变，制造「玻璃被光穿过」的透明层
-    val base = Brush.linearGradient(
-        colors = listOf(
-            Color.White.copy(
-                alpha = (if (dark) (if (clear) 0.085f else 0.16f) else (if (clear) 0.40f else 0.68f)) * strength,
-            ),
-            Color.White.copy(
-                alpha = (if (dark) (if (clear) 0.025f else 0.06f) else (if (clear) 0.14f else 0.30f)) * strength,
-            ),
-        ),
-        start = Offset(0f, 0f),
-        end = Offset(w * 0.7f, h),
-    )
-    drawRoundRect(base, cornerRadius = corner)
-
-    // 下缘压暗：玻璃厚度的暗侧
-    val innerShadow = Brush.verticalGradient(
-        colors = listOf(
-            Color.Transparent,
-            Color.Black.copy(alpha = (if (dark) (if (clear) 0.14f else 0.24f) else 0.08f) * strength),
-        ),
-        startY = h * 0.58f,
-        endY = h,
-    )
-    drawRoundRect(innerShadow, cornerRadius = corner)
-
-    // 2) 环境色：从右上渗进来的封面 / 强调色
-    if (tint.alpha > 0f) {
-        val env = Brush.radialGradient(
-            colors = listOf(
-                tint.copy(alpha = 0.26f * strength),
-                tint.copy(alpha = 0.05f * strength),
-                Color.Transparent,
-            ),
-            center = Offset(w * 0.86f, -h * 0.18f),
-            radius = maxOf(w, h) * 0.9f,
-        )
-        drawRoundRect(env, cornerRadius = corner)
-        val envBottom = Brush.radialGradient(
-            colors = listOf(
-                tint.copy(alpha = 0.12f * strength),
-                Color.Transparent,
-            ),
-            center = Offset(w * 0.08f, h * 1.06f),
-            radius = maxOf(w, h) * 0.75f,
-        )
-        drawRoundRect(envBottom, cornerRadius = corner)
-    }
-
-    // 3) 镜面：左上角柔光团
-    val specular = Brush.radialGradient(
-        colors = listOf(
-            Color.White.copy(alpha = (if (dark) (if (clear) 0.28f else 0.18f) else (if (clear) 0.62f else 0.50f)) * strength),
-            Color.White.copy(alpha = (if (dark) 0.05f else 0.14f) * strength),
-            Color.Transparent,
-        ),
-        center = Offset(w * 0.10f, h * 0.02f),
-        radius = maxOf(w, h) * 0.62f,
-    )
-    drawRoundRect(specular, cornerRadius = corner)
-
-    // 顶部窄亮带（贴在圆角内侧，像玻璃边缘被灯管扫到）
-    val topBandHeight = (h * 0.16f).coerceIn(1f, 26f)
-    val topBand = Brush.verticalGradient(
-        colors = listOf(
-            Color.White.copy(alpha = (if (dark) (if (clear) 0.22f else 0.14f) else (if (clear) 0.50f else 0.38f)) * strength),
-            Color.Transparent,
-        ),
-        startY = 0f,
-        endY = topBandHeight,
-    )
-    drawRoundRect(topBand, cornerRadius = corner)
-
-    // 4) 色散：上缘偏冷、下缘偏暖
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                Color(0xFF7CE7FF).copy(alpha = (if (clear) 0.16f else 0.06f) * strength),
-                Color.Transparent,
-                Color(0xFFFFC7A8).copy(alpha = (if (clear) 0.13f else 0.05f) * strength),
-            ),
-        ),
-        cornerRadius = corner,
-        style = Stroke(1.2f),
-    )
-
-    // 5) 厚度：外亮边 + 内暗边
-    val outerEdge = Brush.linearGradient(
-        colors = listOf(
-            Color.White.copy(alpha = (if (dark) 0.55f else 0.92f) * strength),
-            Color.White.copy(alpha = (if (dark) 0.12f else 0.35f) * strength),
-            Color.White.copy(alpha = (if (dark) 0.30f else 0.62f) * strength),
-        ),
-        start = Offset(0f, 0f),
-        end = Offset(w, h),
-    )
-    drawRoundRect(outerEdge, cornerRadius = corner, style = Stroke(1.dp.toPx()))
-
+    // 1) 底：通透更清澈，磨砂更奶白
+    val topFill = if (dark) (if (clear) 0.075f else 0.22f) else (if (clear) 0.38f else 0.80f)
+    val bottomFill = if (dark) (if (clear) 0.020f else 0.07f) else (if (clear) 0.14f else 0.52f)
     drawRoundRect(
         brush = Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = (if (dark) 0.22f else 0.45f) * strength),
+                Color.White.copy(alpha = topFill * strength),
+                Color.White.copy(alpha = bottomFill * strength),
+            ),
+            start = Offset(0f, 0f),
+            end = Offset(w * 0.72f, h),
+        ),
+        cornerRadius = corner,
+    )
+
+    // 下缘暗侧：玻璃的厚度
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(
                 Color.Transparent,
-                Color.Black.copy(alpha = (if (dark) 0.18f else 0.06f) * strength),
+                Color.Black.copy(
+                    alpha = (if (dark) (if (clear) 0.16f else 0.30f) else (if (clear) 0.05f else 0.12f)) * strength,
+                ),
+            ),
+            startY = h * 0.52f,
+            endY = h,
+        ),
+        cornerRadius = corner,
+    )
+
+    // 2) 环境色：比之前更浓，封面颜色要真的透进来
+    if (tint.alpha > 0f) {
+        drawRoundRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    tint.copy(alpha = (if (clear) 0.38f else 0.30f) * strength),
+                    tint.copy(alpha = 0.10f * strength),
+                    Color.Transparent,
+                ),
+                center = Offset(w * 0.88f, -h * 0.22f),
+                radius = maxOf(w, h) * 1.0f,
+            ),
+            cornerRadius = corner,
+        )
+        drawRoundRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    tint.copy(alpha = 0.18f * strength),
+                    Color.Transparent,
+                ),
+                center = Offset(w * 0.05f, h * 1.10f),
+                radius = maxOf(w, h) * 0.85f,
+            ),
+            cornerRadius = corner,
+        )
+    }
+
+    // 3) 镜面：左上柔光，通透档拉满
+    drawRoundRect(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                Color.White.copy(
+                    alpha = (if (dark) (if (clear) 0.44f else 0.30f) else (if (clear) 0.74f else 0.66f)) * strength,
+                ),
+                Color.White.copy(alpha = (if (dark) 0.06f else 0.16f) * strength),
+                Color.Transparent,
+            ),
+            center = Offset(w * 0.10f, 0f),
+            radius = maxOf(w, h) * 0.70f,
+        ),
+        cornerRadius = corner,
+    )
+
+    // 顶部亮带（3dp 左右）
+    val bandH = (h * 0.10f).coerceIn(2f, 18f)
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(
+                    alpha = (if (dark) (if (clear) 0.32f else 0.26f) else (if (clear) 0.62f else 0.56f)) * strength,
+                ),
+                Color.Transparent,
+            ),
+            startY = 0f,
+            endY = bandH,
+        ),
+        cornerRadius = corner,
+    )
+
+    // 4) 色散：上冷下暖，通透档明显
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(
+                Color(0xFF6FE3FF).copy(alpha = (if (clear) 0.30f else 0.08f) * strength),
+                Color.Transparent,
+                Color(0xFFFFB98F).copy(alpha = (if (clear) 0.24f else 0.07f) * strength),
+            ),
+        ),
+        cornerRadius = corner,
+        style = Stroke(1.5f),
+    )
+
+    // 5) 透镜带：内圈 4.5–6.5dp 的折射过渡，玻璃边缘「有厚度」的关键
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = (if (dark) 0.26f else 0.48f) * strength),
+                Color.Transparent,
+                Color.Black.copy(alpha = (if (dark) 0.22f else 0.09f) * strength),
             ),
             start = Offset(0f, 0f),
             end = Offset(w, h),
         ),
-        topLeft = Offset(1f, 1f),
-        size = Size((w - 2f).coerceAtLeast(1f), (h - 2f).coerceAtLeast(1f)),
-        cornerRadius = CornerRadius((radius - 1f).coerceAtLeast(0f)),
+        topLeft = Offset(1.5f, 1.5f),
+        size = Size((w - 3f).coerceAtLeast(1f), (h - 3f).coerceAtLeast(1f)),
+        cornerRadius = CornerRadius((radius - 1.5f).coerceAtLeast(0f)),
+        style = Stroke(if (clear) 4.5f else 6.5f),
+    )
+
+    // 底部反射边：下沿也有一道亮，玻璃才像被环境光包住
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(
+                Color.Transparent,
+                Color.White.copy(alpha = (if (dark) 0.18f else 0.38f) * strength),
+            ),
+            startY = h * 0.84f,
+            endY = h,
+        ),
+        cornerRadius = corner,
+        style = Stroke(2.5f),
+    )
+
+    // 6) 外沿亮边
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = (if (dark) 0.75f else 0.96f) * strength),
+                Color.White.copy(alpha = (if (dark) 0.14f else 0.35f) * strength),
+                Color.White.copy(alpha = (if (dark) 0.44f else 0.74f) * strength),
+            ),
+            start = Offset(0f, 0f),
+            end = Offset(w, h),
+        ),
+        cornerRadius = corner,
         style = Stroke(1.dp.toPx()),
     )
 }
@@ -230,7 +264,7 @@ fun Modifier.liquidGlass(
             onDrawBehind {
                 drawLiquidGlass(dark, r, strength, tint, style)
                 val dot = Color.White.copy(
-                    alpha = (if (dark) 0.030f else 0.045f) * (if (clear) 0.5f else 1f),
+                    alpha = (if (dark) (if (clear) 0.022f else 0.050f) else (if (clear) 0.030f else 0.070f)),
                 )
                 frost.forEach { drawCircle(dot, radius = 0.8f, center = it) }
             }
