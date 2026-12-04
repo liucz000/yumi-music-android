@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithCache
@@ -44,7 +45,14 @@ fun AmbientBackdrop(
     val glass = LocalGlassEnabled.current
     val style = LocalGlassStyle.current
 
+    val backdrop = rememberGlassBackdrop()
+
     Box(modifier = modifier.background(c.background)) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .glassBackdropSource(backdrop),
+        ) {
         if (glass && !coverUrl.isNullOrBlank() && Build.VERSION.SDK_INT >= 31) {
             // 真实封面的虚化景：放大 1.25 倍避免模糊后边缘露底
             AsyncImage(
@@ -172,7 +180,10 @@ fun AmbientBackdrop(
                     },
             ) { }
         }
-        content()
+        }
+        CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+            content()
+        }
     }
 }
 

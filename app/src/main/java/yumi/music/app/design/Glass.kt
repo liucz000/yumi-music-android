@@ -88,8 +88,8 @@ private fun DrawScope.drawLiquidGlass(
     val corner = CornerRadius(radius, radius)
 
     // 1) 底：通透更清澈，磨砂更奶白
-    val topFill = if (dark) (if (clear) 0.075f else 0.22f) else (if (clear) 0.38f else 0.80f)
-    val bottomFill = if (dark) (if (clear) 0.020f else 0.07f) else (if (clear) 0.14f else 0.52f)
+    val topFill = if (dark) (if (clear) 0.035f else 0.10f) else (if (clear) 0.20f else 0.52f)
+    val bottomFill = if (dark) (if (clear) 0.012f else 0.04f) else (if (clear) 0.08f else 0.34f)
     drawRoundRect(
         brush = Brush.linearGradient(
             colors = listOf(
@@ -249,8 +249,11 @@ fun Modifier.liquidGlass(
 ): Modifier = composed {
     val style = LocalGlassStyle.current
     val clear = style == GlassStyle.Clear
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val radiusPx = with(density) { radius.toPx() }
     this
         .clip(RoundedCornerShape(radius))
+        .refractedBackdrop(radiusPx, style, strength)
         .drawWithCache {
             val r = radius.toPx()
             // 磨砂颗粒：通透档也留一点，但更稀更淡，避免变成纯塑料光面

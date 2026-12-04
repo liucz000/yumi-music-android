@@ -37,7 +37,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Radio
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -85,7 +84,6 @@ private data class TabItem(val tab: Tab, val label: String, val icon: ImageVecto
 
 private val tabItems = listOf(
     TabItem(Tab.Listen, "聆听", Icons.Rounded.Radio),
-    TabItem(Tab.Search, "搜索", Icons.Rounded.Search),
     TabItem(Tab.Library, "唱片架", Icons.Rounded.LibraryMusic),
     TabItem(Tab.Studio, "调音台", Icons.Rounded.Equalizer),
 )
@@ -416,8 +414,8 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(62.dp)
-                    .liquidGlass(c.isDark, 24.dp, 1f, c.accent.copy(alpha = 0.55f)),
+                    .height(56.dp)
+                    .liquidGlass(c.isDark, 22.dp, 1f, c.accent.copy(alpha = 0.55f)),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 tabItems.forEach { item ->
@@ -442,7 +440,7 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(66.dp),
+                .height(60.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabItems.forEach { item ->
@@ -481,9 +479,9 @@ private fun TabEntry(
             item.icon,
             contentDescription = item.label,
             tint = if (active) c.accent else c.textFaint,
-            modifier = Modifier.size(21.dp),
+            modifier = Modifier.size(19.dp),
         )
-        Spacer(Modifier.height(5.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             item.label,
             style = MaterialTheme.typography.labelSmall,
