@@ -305,7 +305,6 @@ fun PlayerScreen(
                 onClose = onClose,
                 onQueue = onQueueToggle,
                 onCycleMode = onCycleMode,
-                onShare = { ShareUtil.shareSong(shareContext, song) },
                 wide = wide,
             )
             if (wide) {
@@ -330,6 +329,7 @@ fun PlayerScreen(
                             song = song,
                             isFavorite = isFavorite,
                             onToggleFavorite = onToggleFavorite,
+                            onShare = { ShareUtil.shareSong(shareContext, song) },
                             center = true,
                         )
                     }
@@ -373,6 +373,7 @@ fun PlayerScreen(
                             song = song,
                             isFavorite = isFavorite,
                             onToggleFavorite = onToggleFavorite,
+                            onShare = { ShareUtil.shareSong(shareContext, song) },
                             center = true,
                         )
                         LyricsPane(
@@ -430,7 +431,6 @@ private fun PlayerTopBar(
     onClose: () -> Unit,
     onQueue: () -> Unit,
     onCycleMode: () -> Unit,
-    onShare: () -> Unit,
     wide: Boolean,
 ) {
     val c = yumiColors
@@ -459,12 +459,6 @@ private fun PlayerTopBar(
             MusicService.MODE_SHUFFLE -> Icons.Rounded.Shuffle
             else -> Icons.Rounded.Repeat
         }
-        RoundIconButton(
-            icon = Icons.Rounded.Share,
-            contentDescription = "分享歌曲",
-            tint = c.textDim,
-            onClick = onShare,
-        )
         RoundIconButton(
             icon = modeIcon,
             contentDescription = "播放模式",
@@ -594,6 +588,7 @@ private fun SongMeta(
     song: Song,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit,
+    onShare: () -> Unit,
     center: Boolean,
 ) {
     val c = yumiColors
@@ -627,9 +622,16 @@ private fun SongMeta(
         RoundIconButton(
             icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
             contentDescription = "收藏",
-            modifier = Modifier.align(Alignment.CenterEnd),
+            modifier = Modifier.align(Alignment.CenterStart),
             tint = if (isFavorite) c.ember else c.textFaint,
             onClick = onToggleFavorite,
+        )
+        RoundIconButton(
+            icon = Icons.Rounded.Share,
+            contentDescription = "分享歌曲",
+            modifier = Modifier.align(Alignment.CenterEnd),
+            tint = c.textDim,
+            onClick = onShare,
         )
     }
 }

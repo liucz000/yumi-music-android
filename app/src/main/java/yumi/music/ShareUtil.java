@@ -37,44 +37,76 @@ public class ShareUtil {
     public static final String DOWNLOAD_URL =
             "https://github.com/z915088581/yumi-music-android/releases/latest";
     public static final String HOME = DOWNLOAD_URL;
+    /** GitHub Pages 上的在线分享卡片，歌曲/歌单都通过 query 带过去。 */
+    public static final String SHARE_BASE =
+            "https://z915088581.github.io/yumi-music-android/share/";
+    private static final int SHARE_TRACK_LIMIT = 60;
 
     public static String downloadUrl() {
         return DOWNLOAD_URL;
     }
     private static final int ACCENT = 0xFF2E8BFF;
 
+    private static String oneLine(String value) {
+        if (value == null) return "";
+        return value.replace('\n', ' ').replace('\r', ' ').replace('\t', ' ').trim();
+    }
+
+    private static Uri.Builder shareBuilder() {
+        return Uri.parse(SHARE_BASE).buildUpon();
+    }
+
+    /** 歌曲分享页：歌名、歌手、可选封面。 */
+    public static String songShareUrl(Song s) {
+        Uri.Builder b = shareBuilder().appendQueryParameter("t", "song");
+        if (s != null) {
+            b.appendQueryParameter("n", oneLine(s.name));
+            b.appendQueryParameter("a", oneLine(s.artist));
+            if (s.picUrl != null && s.picUrl.length() > 0) {
+                b.appendQueryParameter("p", s.picUrl);
+            }
+        }
+        return b.build().toString();
+    }
+
+    /** 歌单分享页：带前 60 首曲目摘要，完整曲目在 App 内查看。 */
+    public static String playlistShareUrl(String name, List<Song> songs) {
+        String title = name == null || name.trim().length() == 0 ? "我的歌单" : name.trim();
+        int total = songs == null ? 0 : songs.size();
+        Uri.Builder b = shareBuilder()
+                .appendQueryParameter("t", "list")
+                .appendQueryParameter("n", oneLine(title))
+                .appendQueryParameter("c", String.valueOf(total));
+        StringBuilder lines = new StringBuilder();
+        if (songs != null) {
+            int limit = Math.min(total, SHARE_TRACK_LIMIT);
+            for (int i = 0; i < limit; i++) {
+                Song s = songs.get(i);
+                if (s == null || s.name == null || s.name.trim().length() == 0) continue;
+                lines.append(oneLine(s.name)).append('\t')
+                        .append(oneLine(s.artist)).append('\n');
+            }
+        }
+        b.appendQueryParameter("s", lines.toString());
+        return b.build().toString();
+    }
+
     public static String songText(Song s) {
-        if (s == null) return "我在用 YUMI 听歌 " + HOME;
+        if (s == null) return "我在用 YUMI 听歌，在线看看：" + songShareUrl(null);
         String name = s.name == null ? "这首歌" : s.name;
         String artist = s.artist == null ? "" : s.artist;
         return "我在 YUMI 听到《" + name + "》"
                 + (artist.length() > 0 ? " - " + artist : "")
-                + "，一起听：" + HOME;
+                + "，在线查看：" + songShareUrl(s);
     }
 
-    /** 歌单分享文案：前 20 首列出，后面只报总数，避免一条消息几千字。 */
+    /** 歌单分享文案：不再把几十首歌塞进消息，统一引导到在线分享页。 */
     public static String playlistText(String name, List<Song> songs) {
         String title = name == null || name.trim().length() == 0 ? "我的歌单" : name.trim();
         int total = songs == null ? 0 : songs.size();
-        StringBuilder sb = new StringBuilder();
-        sb.append("我在 YUMI 分享歌单《").append(title).append("》");
-        if (total > 0) sb.append(" · ").append(total).append(" 首");
-        sb.append("：\n");
-        if (songs != null) {
-            int limit = Math.min(total, 20);
-            for (int i = 0; i < limit; i++) {
-                Song s = songs.get(i);
-                if (s == null) continue;
-                sb.append(i + 1).append(". ").append(s.name == null ? "" : s.name);
-                if (s.artist != null && s.artist.length() > 0) {
-                    sb.append(" - ").append(s.artist);
-                }
-                sb.append('\n');
-            }
-            if (total > limit) sb.append("… 还有 ").append(total - limit).append(" 首\n");
-        }
-        sb.append("一起听：").append(HOME);
-        return sb.toString();
+        return "我在 YUMI 分享歌单《" + title + "》"
+                + (total > 0 ? " · " + total + " 首" : "")
+                + "，在线查看：" + playlistShareUrl(title, songs);
     }
 
     /** 系统分享面板（Context 版本，Compose 页面可直接用，不要求是 Activity）。 */
