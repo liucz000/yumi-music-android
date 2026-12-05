@@ -341,7 +341,8 @@ class YumiViewModel(app: Application) : AndroidViewModel(app) {
 
     fun playFrom(list: List<Song>, index: Int) {
         if (list.isEmpty()) return
-        player.play(list, index.coerceIn(0, list.size - 1))
+        // 播放队列可能直接引用 service 内部 List，传出去前先脱离，避免 setList 自清空。
+        player.play(list.toList(), index.coerceIn(0, list.size - 1))
     }
 
     fun playSong(list: List<Song>, song: Song) {

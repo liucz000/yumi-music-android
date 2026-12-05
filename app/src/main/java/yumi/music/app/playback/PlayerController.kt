@@ -110,21 +110,24 @@ class PlayerController(context: Context) {
     }
 
     fun play(queue: List<Song>, index: Int) {
-        if (queue.isEmpty() || index !in queue.indices) return
+        // 必须拷贝：UI 的 queue 直接来自 service.getList()（同一个可变 List 引用），
+        // 原样传回 setList 会先 clear 掉自己，再 addAll 一个已被清空的列表，队列瞬间归零。
+        val safeQueue = queue.toList()
+        if (safeQueue.isEmpty() || index !in safeQueue.indices) return
         val svc = service
         if (svc == null) {
-            pendingQueue = queue
+            pendingQueue = safeQueue
             pendingIndex = index
             start()
             return
         }
-        playNow(queue, index)
+        playNow(safeQueue, index)
     }
 
     private fun playNow(queue: List<Song>, index: Int) {
         val svc = service ?: return
         runCatching {
-            svc.setList(queue)
+            svc.setList(ArrayList(queue))
             svc.playIndex(index, true)
         }
         snapshot()
@@ -157,7 +160,8 @@ class PlayerController(context: Context) {
     }
 
     fun setQueue(queue: List<Song>) {
-        runCatching { service?.setList(queue) }
+        val safeQueue = queue.toList()
+        runCatching { service?.setList(ArrayList(safeQueue)) }
         snapshot()
     }
 
@@ -177,7 +181,9 @@ class PlayerController(context: Context) {
             return
         }
         val song = runCatching { svc.currentSong }.getOrNull()
-        val queue = runCatching { svc.list }.getOrDefault(emptyList())
+        // service.getList() 返回内部可变队列的引用，这里必须快照，
+        // 否则 UI 与 service 共用同一个 List，点歌回传时会把自己清空。
+        val queue = runCatching { svc.list.toList() }.getOrDefault(emptyList())
         val duration = runCatching { svc.realDuration }.getOrDefault(0)
             .let { if (it > 0) it else (song?.durationMs ?: 0L).toInt() }
         _state.value = PlaybackUiState(

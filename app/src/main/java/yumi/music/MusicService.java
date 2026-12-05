@@ -461,8 +461,12 @@ public class MusicService extends Service {
     }
 
     public void setList(List<Song> list) {
+        if (list == null) return;
+        // 先拷贝再清空：调用方可能把 getList() 返回的内部队列原样传回来，
+        // 直接 clear 会把入参也清空，导致后续 playIndex 越界、界面变成「还没有播放」。
+        ArrayList<Song> copy = new ArrayList<>(list);
         playlist.clear();
-        playlist.addAll(list);
+        playlist.addAll(copy);
         currentIndex = -1;
         if (autoCacheOn) refreshAutoCacheSchedule();
     }

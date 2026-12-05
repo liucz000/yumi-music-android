@@ -275,6 +275,7 @@ fun YumiApp(vm: YumiViewModel) {
                         player.song?.let { vm.toggleFavorite(it) }
                     },
                     onQueueToggle = { vm.toggleQueue() },
+                    onQueueClose = { vm.toggleQueue(false) },
                     onPlayIndex = { index -> vm.playFrom(player.queue, index) },
                     onAddToPlaylist = { actionSong = it },
                 )

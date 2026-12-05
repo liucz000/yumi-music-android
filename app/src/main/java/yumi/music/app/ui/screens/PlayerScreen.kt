@@ -123,6 +123,7 @@ fun PlayerScreen(
     onCycleMode: () -> Unit,
     onToggleFavorite: () -> Unit,
     onQueueToggle: () -> Unit,
+    onQueueClose: () -> Unit,
     onPlayIndex: (Int) -> Unit,
     onAddToPlaylist: (Song) -> Unit,
 ) {
@@ -400,7 +401,7 @@ fun PlayerScreen(
 
     if (showQueue) {
         ModalBottomSheet(
-            onDismissRequest = onQueueToggle,
+            onDismissRequest = onQueueClose,
             containerColor = if (LocalGlassEnabled.current) Color.Transparent else c.surface,
             contentColor = c.text,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -409,8 +410,8 @@ fun PlayerScreen(
                 queue = state.queue,
                 currentIndex = state.index,
                 onSelect = {
-                    onQueueToggle()
                     onPlayIndex(it)
+                    onQueueClose()
                 },
             )
         }
