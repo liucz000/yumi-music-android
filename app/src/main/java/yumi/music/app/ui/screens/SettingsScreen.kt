@@ -147,7 +147,7 @@ fun SettingsScreen(
                         )
                     }
                     Text(
-                        text = "2.9.6",
+                        text = "2.9.7",
                         style = MaterialTheme.typography.labelMedium,
                         color = c.textFaint,
                     )

@@ -1,17 +1,11 @@
 package yumi.music.app
 
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -62,7 +56,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -267,28 +260,13 @@ fun YumiApp(vm: YumiViewModel) {
             // 设置页（方控协议 / 记录按键）
             AnimatedVisibility(
                 visible = showSettings,
-                enter = fadeIn(tween(240)) + scaleIn(
-                    initialScale = 0.92f,
-                    animationSpec = spring(dampingRatio = 0.8f, stiffness = 420f),
-                ),
-                exit = fadeOut(tween(180)) + scaleOut(
-                    targetScale = 1.06f,
-                    animationSpec = tween(220),
-                ),
+                enter = fadeIn(tween(220)),
+                exit = fadeOut(tween(180)),
             ) {
-                // 控制中心那种「放大 + 去模糊」的进入/退出
-                val blurAmount by transition.animateFloat(
-                    transitionSpec = { tween(320) },
-                    label = "settingsBlur",
-                ) { state -> if (state == EnterExitState.Visible) 0f else 18f }
+                // 这里不再做整屏实时模糊：模糊边缘会漏出下层，快速进出会像闪了一下
                 SettingsScreen(
                     wide = wide,
                     bottomPadding = contentBottom,
-                    modifier = if (Build.VERSION.SDK_INT >= 31) {
-                        Modifier.blur(blurAmount.dp)
-                    } else {
-                        Modifier
-                    },
                     onBack = { showSettings = false },
                 )
             }
