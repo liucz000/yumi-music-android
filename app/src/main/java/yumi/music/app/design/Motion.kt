@@ -9,10 +9,14 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -67,9 +71,18 @@ fun Modifier.pressScale(
     radius: Dp = 22.dp,
 ): Modifier {
     val reduce = rememberReduceMotion()
+    val haptic = LocalHapticFeedback.current
     val pressed by source.collectIsPressedAsState()
+    // 点击要有“按下去”的实感：缩放至少 5%，泛光至少 14%，再补一次轻触觉反馈
+    val effectiveScale = if (pressedScale > 0.95f) 0.95f else pressedScale
+    val effectiveGlow = if (glow > 0f) maxOf(glow, 0.14f) else 0f
+    LaunchedEffect(pressed) {
+        if (pressed && !reduce) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
     val scale by animateFloatAsState(
-        targetValue = if (pressed && !reduce) pressedScale else 1f,
+        targetValue = if (pressed && !reduce) effectiveScale else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium,
@@ -77,8 +90,8 @@ fun Modifier.pressScale(
         label = "pressScale",
     )
     val glowAlpha by animateFloatAsState(
-        targetValue = if (pressed && !reduce) glow else 0f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
+        targetValue = if (pressed && !reduce) effectiveGlow else 0f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 720f),
         label = "pressGlow",
     )
     return this
@@ -89,9 +102,15 @@ fun Modifier.pressScale(
         .drawWithContent {
             drawContent()
             if (glowAlpha > 0f) {
+                val corner = CornerRadius(radius.toPx(), radius.toPx())
                 drawRoundRect(
                     color = Color.White.copy(alpha = glowAlpha),
-                    cornerRadius = CornerRadius(radius.toPx(), radius.toPx()),
+                    cornerRadius = corner,
+                )
+                drawRoundRect(
+                    color = Color.White.copy(alpha = (glowAlpha * 1.4f).coerceAtMost(0.45f)),
+                    cornerRadius = corner,
+                    style = Stroke(width = 1.2.dp.toPx()),
                 )
             }
         }

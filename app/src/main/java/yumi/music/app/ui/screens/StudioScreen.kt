@@ -24,6 +24,8 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,6 +41,7 @@ import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
 import yumi.music.app.ui.components.Label
+import yumi.music.app.ui.components.RoundIconButton
 import yumi.music.app.ui.components.YumiPill
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -58,6 +61,7 @@ fun StudioScreen(
     onToggleTheme: () -> Unit,
     onToggleGlass: () -> Unit,
     onGlassStyle: (GlassStyle) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val c = yumiColors
     LazyColumn(
@@ -71,7 +75,19 @@ fun StudioScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            Label("Studio · 调音台")
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Label("Studio · 调音台")
+                }
+                RoundIconButton(
+                    icon = Icons.Rounded.Settings,
+                    contentDescription = "设置",
+                    onClick = onOpenSettings,
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "把声音\n调成你的。",
@@ -297,8 +313,63 @@ fun StudioScreen(
         }
 
         item {
-            SettingCard(number = "05", title = "关于 YUMI 2.9", desc = "") {
-                InfoRow("版本", "2.9.2 · Liquid Glass")
+            SettingCard(
+                number = "05",
+                title = "方控与按键",
+                desc = "方向盘按键直控播放：选择车机协议，或现场记录原始键值。",
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .yumiPanel(16.dp, solid = c.raised)
+                        .liquidClickable(
+                            onClick = onOpenSettings,
+                            pressedScale = 0.94f,
+                            glow = 0.14f,
+                            radius = 16.dp,
+                        )
+                        .padding(horizontal = 14.dp, vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(c.accent.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.DirectionsCar,
+                            contentDescription = null,
+                            tint = c.accent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "打开设置页",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = c.text,
+                        )
+                        Text(
+                            text = "方控协议 · 记录按键",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.textFaint,
+                        )
+                    }
+                    Text(
+                        text = "进入",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = c.textDim,
+                    )
+                }
+            }
+        }
+
+        item {
+            SettingCard(number = "06", title = "关于 YUMI 2.9", desc = "") {
+                InfoRow("版本", "2.9.3 · Liquid Glass")
                 InfoRow("最低系统", "Android 10（API 29）")
                 InfoRow("界面", "Jetpack Compose · Material 3")
                 InfoRow("后端", "SourceHub / MusicService 原样保留")

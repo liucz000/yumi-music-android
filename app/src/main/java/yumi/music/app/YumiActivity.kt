@@ -1,12 +1,14 @@
 package yumi.music.app
 
 import android.Manifest
+import android.media.AudioManager
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -44,6 +46,8 @@ import kotlinx.coroutines.delay
 import yumi.music.app.design.AmbientBackdrop
 import yumi.music.app.design.YumiTheme
 import yumi.music.app.design.yumiColors
+import yumi.music.app.input.SwcAction
+import yumi.music.app.input.SwcRuntime
 
 /**
  * YUMI 2.0 唯一前端入口。
@@ -63,6 +67,8 @@ class YumiActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestNotificationPermissionIfNeeded()
+        SwcRuntime.init(this)
+        SwcRuntime.dispatch = ::performSwcAction
 
         setContent {
             val dark by vm.darkTheme.collectAsStateWithLifecycle()
@@ -92,6 +98,52 @@ class YumiActivity : ComponentActivity() {
         super.onStart()
         vm.player.start()
         vm.player.refresh()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (SwcRuntime.onKeyEvent(event)) return true
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun performSwcAction(action: SwcAction) {
+        val state = vm.player.state.value
+        when (action) {
+            SwcAction.PLAY_PAUSE -> vm.togglePlay()
+            SwcAction.NEXT -> vm.next()
+            SwcAction.PREVIOUS -> vm.previous()
+            SwcAction.VOLUME_UP -> adjustVolume(AudioManager.ADJUST_RAISE)
+            SwcAction.VOLUME_DOWN -> adjustVolume(AudioManager.ADJUST_LOWER)
+            SwcAction.FAVORITE -> state.song?.let { vm.toggleFavorite(it) }
+            SwcAction.OPEN_PLAYER -> vm.openPlayer()
+            SwcAction.CYCLE_MODE -> vm.cycleMode()
+            SwcAction.SEEK_FORWARD -> {
+                val duration = state.durationMs.coerceAtLeast(0)
+                val target = (state.positionMs + 15_000).let {
+                    if (duration > 0) it.coerceAtMost(duration) else it
+                }
+                vm.seekTo(target)
+            }
+            SwcAction.SEEK_BACKWARD -> {
+                vm.seekTo((state.positionMs - 15_000).coerceAtLeast(0))
+            }
+        }
+    }
+
+    private fun adjustVolume(direction: Int) {
+        val manager = getSystemService(AudioManager::class.java) ?: return
+        runCatching {
+            manager.adjustStreamVolume(
+                AudioManager.STREAM_MUSIC,
+                direction,
+                AudioManager.FLAG_SHOW_UI,
+            )
+        }
+    }
+
+    override fun onDestroy() {
+        SwcRuntime.capture = null
+        SwcRuntime.dispatch = null
+        super.onDestroy()
     }
 
     private fun requestNotificationPermissionIfNeeded() {

@@ -79,6 +79,7 @@ import yumi.music.app.ui.screens.HomeScreen
 import yumi.music.app.ui.screens.LibraryScreen
 import yumi.music.app.ui.screens.PlayerScreen
 import yumi.music.app.ui.screens.SearchScreen
+import yumi.music.app.ui.screens.SettingsScreen
 import yumi.music.app.ui.screens.StudioScreen
 import yumi.music.model.Song
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -111,6 +112,7 @@ fun YumiApp(vm: YumiViewModel) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var actionSong by remember { mutableStateOf<Song?>(null) }
+    var showSettings by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         vm.messages.collect { text ->
@@ -121,7 +123,8 @@ fun YumiApp(vm: YumiViewModel) {
         }
     }
 
-    BackHandler(enabled = showPlayer) { vm.closePlayer() }
+    BackHandler(enabled = showSettings) { showSettings = false }
+    BackHandler(enabled = showPlayer && !showSettings) { vm.closePlayer() }
     BackHandler(enabled = !showPlayer && detail != null) { vm.closeDetail() }
     BackHandler(enabled = !showPlayer && detail == null && tab != Tab.Listen) {
         vm.selectTab(Tab.Listen)
@@ -173,6 +176,7 @@ fun YumiApp(vm: YumiViewModel) {
                                     wide = true,
                                     bottomPadding = contentBottom,
                                     onLongPress = { actionSong = it },
+                                    onOpenSettings = { showSettings = true },
                                 )
                             }
                         }
@@ -208,6 +212,7 @@ fun YumiApp(vm: YumiViewModel) {
                                 wide = false,
                                 bottomPadding = contentBottom,
                                 onLongPress = { actionSong = it },
+                                onOpenSettings = { showSettings = true },
                             )
                         }
                     }
@@ -250,6 +255,19 @@ fun YumiApp(vm: YumiViewModel) {
                     )
                 }
             }
+            }
+
+            // 设置页（方控协议 / 记录按键）
+            AnimatedVisibility(
+                visible = showSettings,
+                enter = fadeIn(tween(220)),
+                exit = fadeOut(tween(180)),
+            ) {
+                SettingsScreen(
+                    wide = wide,
+                    bottomPadding = contentBottom,
+                    onBack = { showSettings = false },
+                )
             }
 
             // 全屏播放页
@@ -342,6 +360,7 @@ private fun AppContent(
     wide: Boolean,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onLongPress: (Song) -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     AnimatedContent(
         targetState = tab,
@@ -409,6 +428,7 @@ private fun AppContent(
                 onToggleTheme = vm::toggleTheme,
                 onToggleGlass = vm::toggleGlass,
                 onGlassStyle = vm::setGlassStyle,
+                onOpenSettings = onOpenSettings,
             )
         }
     }
