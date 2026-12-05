@@ -1,9 +1,12 @@
 package yumi.music.app.design
 
 import android.provider.Settings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,8 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -58,7 +61,9 @@ fun rememberReduceMotion(): Boolean {
 fun rememberPressSource(): MutableInteractionSource = remember { MutableInteractionSource() }
 
 /**
- * 按压缩放 + 玻璃泛光。
+ * 按下时：70ms 快速内缩 8% + 下沉 1.2dp，玻璃边缘亮起、中心透白、斜向扫光；
+ * 松开时：低阻尼弹簧回弹并过冲到 1.03–1.04，形成明显的“弹回来”。
+ * 纯视觉动效，不依赖震动。
  *
  * @param glow 按下时叠加的白色高光浓度；实色控件传 0.05 左右，玻璃面板 0.10–0.14。
  * @param radius 高光圆角，和控件本身的圆角保持一致。
@@ -71,46 +76,91 @@ fun Modifier.pressScale(
     radius: Dp = 22.dp,
 ): Modifier {
     val reduce = rememberReduceMotion()
-    val haptic = LocalHapticFeedback.current
+    val c = yumiColors
     val pressed by source.collectIsPressedAsState()
-    // 点击要有“按下去”的实感：缩放至少 5%，泛光至少 14%，再补一次轻触觉反馈
-    val effectiveScale = if (pressedScale > 0.95f) 0.95f else pressedScale
+    // 浅色主题下白色泛光会看不见，改用深色墨晕；深色主题继续用白光
+    val highlight = if (c.isDark) Color.White else c.text
+    // 按下去至少要看得见：默认控件 8% 内缩，原本更浅的调用点也统一拉到这个深度
+    val effectiveScale = if (pressedScale > 0.92f) 0.92f else pressedScale
     val effectiveGlow = if (glow > 0f) maxOf(glow, 0.14f) else 0f
+    val scale = remember { Animatable(1f) }
+    val press = remember { Animatable(0f) }
+
     LaunchedEffect(pressed) {
-        if (pressed && !reduce) {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        if (reduce) {
+            scale.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (pressed) {
+            // 手指一落就压到底，短按也不会只缩一半；松开再弹回来
+            scale.snapTo(effectiveScale)
+        } else {
+            // 低阻尼才会过冲：0.92 → 1.04 → 1.00，肉眼能看到弹一下
+            scale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(dampingRatio = 0.28f, stiffness = 520f),
+            )
         }
     }
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && !reduce) effectiveScale else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        label = "pressScale",
-    )
-    val glowAlpha by animateFloatAsState(
-        targetValue = if (pressed && !reduce) effectiveGlow else 0f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 720f),
-        label = "pressGlow",
-    )
+
+    LaunchedEffect(pressed) {
+        if (reduce) {
+            press.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (pressed) {
+            press.snapTo(1f)
+        } else {
+            press.animateTo(0f, tween(280, easing = LinearOutSlowInEasing))
+        }
+    }
+
     return this
         .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
+            scaleX = scale.value
+            scaleY = scale.value
+            translationY = press.value * 1.2.dp.toPx()
         }
         .drawWithContent {
             drawContent()
-            if (glowAlpha > 0f) {
+            val p = press.value
+            if (p > 0.001f) {
                 val corner = CornerRadius(radius.toPx(), radius.toPx())
+                // 边缘玻璃被点亮：中心透明，四周泛白
                 drawRoundRect(
-                    color = Color.White.copy(alpha = glowAlpha),
+                    brush = Brush.radialGradient(
+                        0f to Color.Transparent,
+                        0.62f to Color.Transparent,
+                        1f to highlight.copy(alpha = (if (c.isDark) 0.34f else 0.24f) * p),
+                        center = center,
+                        radius = size.maxDimension * 0.72f,
+                    ),
                     cornerRadius = corner,
                 )
+                // 整块轻微透白
                 drawRoundRect(
-                    color = Color.White.copy(alpha = (glowAlpha * 1.4f).coerceAtMost(0.45f)),
+                    color = highlight.copy(alpha = effectiveGlow * (if (c.isDark) 0.85f else 0.55f) * p),
                     cornerRadius = corner,
-                    style = Stroke(width = 1.2.dp.toPx()),
+                )
+                // 左上斜向扫光
+                drawRoundRect(
+                    brush = Brush.linearGradient(
+                        listOf(
+                            highlight.copy(alpha = 0.20f * p),
+                            Color.Transparent,
+                        ),
+                        start = Offset(0f, 0f),
+                        end = Offset(size.width * 0.9f, size.height * 0.95f),
+                    ),
+                    cornerRadius = corner,
+                )
+                // 外沿高光边
+                drawRoundRect(
+                    color = highlight.copy(
+                        alpha = (effectiveGlow * 2.4f).coerceAtMost(0.56f) * p,
+                    ),
+                    cornerRadius = corner,
+                    style = Stroke(width = 1.4.dp.toPx()),
                 )
             }
         }
