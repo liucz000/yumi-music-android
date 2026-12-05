@@ -126,6 +126,8 @@ fun YumiApp(vm: YumiViewModel) {
     val dark by vm.darkTheme.collectAsStateWithLifecycle()
     val glass by vm.glassTheme.collectAsStateWithLifecycle()
     val glassStyle by vm.glassStyle.collectAsStateWithLifecycle()
+    val wallpaper by vm.wallpaperPath.collectAsStateWithLifecycle()
+    val accent by vm.accentColor.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var actionSong by remember { mutableStateOf<Song?>(null) }
@@ -156,6 +158,7 @@ fun YumiApp(vm: YumiViewModel) {
             Modifier.fillMaxSize(),
             coverSeed = player.song?.let { "${it.name}${it.artist}" },
             coverUrl = player.song?.picUrl,
+            wallpaperPath = wallpaper,
         ) {
             // 播放页毛玻璃采样的是“打开播放页那一刻的主界面”，不是只有封面背景
             val contentBackdrop = rememberLayerBackdrop()
@@ -204,6 +207,8 @@ fun YumiApp(vm: YumiViewModel) {
                                     dark = dark,
                                     glass = glass,
                                     glassStyle = glassStyle,
+                                    wallpaperPath = wallpaper,
+                                    accentColor = accent,
                                     wide = true,
                                     bottomPadding = contentBottom,
                                     onLongPress = { actionSong = it },
@@ -247,6 +252,8 @@ fun YumiApp(vm: YumiViewModel) {
                                 dark = dark,
                                 glass = glass,
                                 glassStyle = glassStyle,
+                                wallpaperPath = wallpaper,
+                                accentColor = accent,
                                 wide = false,
                                 bottomPadding = contentBottom,
                                 onLongPress = { actionSong = it },
@@ -387,6 +394,8 @@ private fun AppContent(
     dark: Boolean,
     glass: Boolean,
     glassStyle: yumi.music.app.design.GlassStyle,
+    wallpaperPath: String,
+    accentColor: Int,
     wide: Boolean,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onLongPress: (Song) -> Unit,
@@ -455,10 +464,23 @@ private fun AppContent(
                 sourceIndex = search.sourceIndex,
                 qualityLabels = vm.repository.qualityLabels,
                 qualityIndex = vm.repository.qualityIndex,
+                effectMode = player.effectMode,
+                speed = player.speed,
+                sleepRemainingMs = player.sleepRemainingMs,
+                lyricWindowOn = player.lyricWindow,
+                wallpaperPath = wallpaperPath,
+                accentColor = accentColor,
                 wide = wide,
                 bottomPadding = bottomPadding,
                 onSource = vm::setSource,
                 onQuality = vm::setQuality,
+                onEffect = vm::setEffect,
+                onSpeed = vm::setSpeed,
+                onSleepTimer = vm::setSleepTimer,
+                onLyricWindow = vm::setLyricWindow,
+                onPickWallpaper = vm::setWallpaper,
+                onClearWallpaper = vm::clearWallpaper,
+                onAccent = vm::setAccentColor,
             )
         }
     }

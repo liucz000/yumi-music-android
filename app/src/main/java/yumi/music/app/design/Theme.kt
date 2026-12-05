@@ -248,6 +248,7 @@ fun YumiTheme(
     darkTheme: Boolean = true,
     glass: Boolean = false,
     glassStyle: GlassStyle = GlassStyle.Frosted,
+    accent: Color? = null,
     content: @Composable () -> Unit,
 ) {
     val palette = if (glass) {
@@ -317,7 +318,7 @@ fun YumiTheme(
     }
 
     androidx.compose.runtime.CompositionLocalProvider(
-        LocalYumiPalette provides palette,
+        LocalYumiPalette provides if (accent != null) palette.copy(accent = accent) else palette,
         LocalGlassEnabled provides glass,
         LocalGlassStyle provides glassStyle,
     ) {

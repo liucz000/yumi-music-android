@@ -81,8 +81,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -658,6 +662,13 @@ private fun LyricsPane(
     val active = remember(lyrics, positionMs) {
         lyrics.indexOfLast { it.time <= positionMs }.coerceAtLeast(0)
     }
+    // 源接口只提供行级 LRC，这里按「当前行 → 下一行」的时间差平滑推进，做逐字点亮效果
+    val activeProgress = remember(active, lyrics, positionMs) {
+        val start = lyrics.getOrNull(active)?.time ?: 0L
+        val end = lyrics.getOrNull(active + 1)?.time?.takeIf { it > start } ?: (start + 4000L)
+        if (end <= start) 1f
+        else ((positionMs - start).toFloat() / (end - start).toFloat()).coerceIn(0f, 1f)
+    }
     val listState = rememberLazyListState()
     LaunchedEffect(active) {
         if (lyrics.isNotEmpty()) {
@@ -678,7 +689,15 @@ private fun LyricsPane(
                 horizontalAlignment = if (alignCenter) Alignment.CenterHorizontally else Alignment.Start,
             ) {
                 Text(
-                    text = line.text.ifBlank { "· · ·" },
+                    text = if (isActive) {
+                        karaokeText(
+                            text = line.text.ifBlank { "· · ·" },
+                            progress = activeProgress,
+                            base = c.accent.copy(alpha = 0.32f),
+                        )
+                    } else {
+                        AnnotatedString(line.text.ifBlank { "· · ·" })
+                    },
                     style = if (isActive) {
                         MaterialTheme.typography.headlineSmall
                     } else {
@@ -687,16 +706,28 @@ private fun LyricsPane(
                     color = if (isActive) c.accent else c.textDim.copy(alpha = 0.55f),
                     textAlign = if (alignCenter) TextAlign.Center else TextAlign.Start,
                 )
-                if (isActive && line.trans.isNotBlank()) {
+                if (line.trans.isNotBlank()) {
                     Spacer(Modifier.height(3.dp))
                     Text(
                         text = line.trans,
                         style = MaterialTheme.typography.bodySmall,
-                        color = c.textDim,
+                        color = if (isActive) c.textDim else c.textFaint.copy(alpha = 0.55f),
                         textAlign = if (alignCenter) TextAlign.Center else TextAlign.Start,
                     )
                 }
             }
+        }
+    }
+}
+
+/** 把当前行文字按进度分成「已唱 / 未唱」两段着色，实现逐字点亮。 */
+private fun karaokeText(text: String, progress: Float, base: Color): AnnotatedString {
+    val safe = text.ifBlank { "· · ·" }
+    val n = (safe.length * progress.coerceIn(0f, 1f)).toInt().coerceIn(0, safe.length)
+    return buildAnnotatedString {
+        append(safe)
+        if (n < safe.length) {
+            addStyle(SpanStyle(color = base), n, safe.length)
         }
     }
 }
