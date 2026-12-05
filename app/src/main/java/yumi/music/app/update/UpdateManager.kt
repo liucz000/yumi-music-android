@@ -88,14 +88,15 @@ class UpdateManager(private val context: Context) {
         val conn = (URL(latestUrl).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 20_000
-            instanceFollowRedirects = true
+            // 不自动跟随：直接读 GitHub 返回的 Location，Android 上比 conn.url 可靠
+            instanceFollowRedirects = false
             setRequestProperty("User-Agent", "YUMI-MUSIC/${BuildConfig.VERSION_NAME}")
         }
         try {
-            if (conn.responseCode !in 200..299) error("GitHub ${conn.responseCode}")
-            conn.inputStream.close()
-            val finalUrl = conn.url.toString()
-            val tag = Regex("/tag/([^/]+)").find(finalUrl)
+            val code = conn.responseCode
+            if (code !in 200..399) error("GitHub $code")
+            val location = conn.getHeaderField("Location") ?: conn.url.toString()
+            val tag = Regex("/tag/([^/]+)").find(location)
                 ?.groupValues?.get(1)?.removePrefix("v")
                 ?: error("无法解析最新版本")
             if (isNewer(tag, BuildConfig.VERSION_NAME)) {
