@@ -3,6 +3,7 @@ package yumi.music.store;
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
 /** 我的歌单（本地创建/收藏的歌单，仅存名称，车机离线可用） */
@@ -221,6 +222,26 @@ public class PlaylistStore {
         list.add(song);
         saveSongs(name, list);
         return true;
+    }
+
+    /** 批量添加（导入歌单用）：不设曲目上限，去重后只写一次 SharedPreferences。 */
+    public int addSongs(String name, List<yumi.music.model.Song> songs) {
+        if (name == null || name.length() == 0 || songs == null || songs.isEmpty()) return 0;
+        List<yumi.music.model.Song> list = songsOf(name);
+        HashSet<Long> ids = new HashSet<Long>();
+        for (yumi.music.model.Song x : list) {
+            if (x != null && x.id != 0) ids.add(x.id);
+        }
+        int added = 0;
+        for (yumi.music.model.Song s : songs) {
+            if (s == null || s.name == null || s.name.trim().length() == 0) continue;
+            if (s.id != 0 && ids.contains(s.id)) continue;
+            if (s.id != 0) ids.add(s.id);
+            list.add(s);
+            added++;
+        }
+        if (added > 0) saveSongs(name, list);
+        return added;
     }
 
     public void removeSong(String name, long id) {

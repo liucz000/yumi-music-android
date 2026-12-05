@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -80,6 +82,7 @@ import yumi.music.app.ui.screens.MineScreen
 import yumi.music.app.ui.screens.PlayerScreen
 import yumi.music.app.ui.screens.SearchScreen
 import yumi.music.app.ui.screens.StudioScreen
+import yumi.music.ShareUtil
 import yumi.music.model.Song
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -101,6 +104,7 @@ fun YumiApp(vm: YumiViewModel) {
     val search by vm.search.collectAsStateWithLifecycle()
     val library by vm.library.collectAsStateWithLifecycle()
     val accountState by vm.account.collectAsStateWithLifecycle()
+    val importState by vm.importPlaylist.collectAsStateWithLifecycle()
     val detail by vm.detail.collectAsStateWithLifecycle()
     val player by vm.player.state.collectAsStateWithLifecycle()
     val showPlayer by vm.showPlayer.collectAsStateWithLifecycle()
@@ -168,6 +172,7 @@ fun YumiApp(vm: YumiViewModel) {
                                     search = search,
                                     library = library,
                                     account = accountState,
+                                    importState = importState,
                                     player = player,
                                     dark = dark,
                                     glass = glass,
@@ -204,6 +209,7 @@ fun YumiApp(vm: YumiViewModel) {
                                 search = search,
                                 library = library,
                                 account = accountState,
+                                importState = importState,
                                 player = player,
                                 dark = dark,
                                 glass = glass,
@@ -340,6 +346,7 @@ private fun AppContent(
     search: SearchUiState,
     library: LibraryUiState,
     account: AccountUiState,
+    importState: yumi.music.app.ImportPlaylistUiState,
     player: yumi.music.app.playback.PlaybackUiState,
     dark: Boolean,
     glass: Boolean,
@@ -390,6 +397,7 @@ private fun AppContent(
                 state = library,
                 player = player,
                 account = account,
+                importState = importState,
                 wide = wide,
                 bottomPadding = bottomPadding,
                 onPlay = { list, index -> vm.playFrom(list, index) },
@@ -403,6 +411,8 @@ private fun AppContent(
                 onRegister = vm::registerCloud,
                 onLogout = vm::logoutCloud,
                 onClearAccountMessage = vm::clearAccountMessage,
+                onImportPlaylist = vm::importPlaylistFrom,
+                onClearImport = vm::clearImportPlaylist,
             )
             Tab.Studio -> StudioScreen(
                 sources = vm.repository.sources,
@@ -593,6 +603,7 @@ private fun SongActionSheet(
     onCreatePlaylist: (String) -> Unit,
 ) {
     val c = yumiColors
+    val shareContext = LocalContext.current
     var newName by remember { mutableStateOf("") }
     val glass = LocalGlassEnabled.current
     ModalBottomSheet(
@@ -643,7 +654,34 @@ private fun SongActionSheet(
                     onClick = onToggleFavorite,
                 )
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .yumiPanel(14.dp)
+                    .liquidClickable(
+                        onClick = { ShareUtil.shareSong(shareContext, song) },
+                        pressedScale = 0.97f,
+                        glow = 0.06f,
+                        radius = 14.dp,
+                    )
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Rounded.Share,
+                    contentDescription = null,
+                    tint = c.accent,
+                    modifier = Modifier.size(19.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "分享这首歌曲",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = c.text,
+                )
+            }
+            Spacer(Modifier.height(18.dp))
             Text("加入歌单", style = MaterialTheme.typography.labelLarge, color = c.textDim)
             Spacer(Modifier.height(10.dp))
             if (playlists.isEmpty()) {

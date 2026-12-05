@@ -285,7 +285,13 @@ public class CloudAccount {
 
     /** v434：从 Pages Worker 的 MIYO 帖里解码加密账号 root。 */
     private static JSONObject readViaMiyo() throws Exception {
-        String raw = Http.getString(withTs(MIYO_READ_URL));
+        return readViaMiyo(0);
+    }
+
+    private static JSONObject readViaMiyo(int timeoutMs) throws Exception {
+        String raw = timeoutMs > 0
+                ? Http.getStringFast(withTs(MIYO_READ_URL), timeoutMs)
+                : Http.getString(withTs(MIYO_READ_URL));
         JSONObject feedRoot = new JSONObject(raw);
         JSONArray feed = feedRoot.optJSONArray("feed");
         if (feed == null) throw new Exception("miyo feed missing");
@@ -459,6 +465,56 @@ public class CloudAccount {
                 YLog.log("cloud http read failed: " + e.getClass().getSimpleName());
             }
         }
+        return prepareRoot(root, httpError);
+    }
+
+    /**
+     * 登录/注册前台用：并行竞速几个入口，谁先返回一个非空账号表就用谁。
+     * 旧版串行兜底在弱网下要等 4 个超时叠满（30 秒+），这里总预算 8 秒。
+     */
+    private static JSONObject readRootFast() throws Exception {
+        Exception httpError = null;
+        JSONObject root = null;
+        try {
+            root = readRootParallel();
+        } catch (Exception e) {
+            httpError = e;
+            YLog.log("cloud fast read failed: " + e.getClass().getSimpleName());
+        }
+        return prepareRoot(root, httpError);
+    }
+
+    private static JSONObject readRootParallel() throws Exception {
+        List<java.util.concurrent.Callable<JSONObject>> tasks = new ArrayList<>();
+        if (MIYO_READ_URL.startsWith("http")) {
+            tasks.add(() -> readViaMiyo(7000));
+        }
+        tasks.add(() -> parseCloudRoot(Http.getStringFast(withTs(READ_URL), 7000),
+                "jsonbin"));
+        tasks.add(() -> parseCloudRoot(Http.getStringFast(withTs(READ_URL_ALT), 6000),
+                "extendsclass"));
+        tasks.add(() -> parseCloudRoot(Http.getStringFast(withTs(READ_URL_HTTP), 5000),
+                "extendsclass-http"));
+        java.util.concurrent.ExecutorService pool =
+                java.util.concurrent.Executors.newFixedThreadPool(tasks.size());
+        try {
+            JSONObject root = pool.invokeAny(tasks, 8, java.util.concurrent.TimeUnit.SECONDS);
+            if (root == null || !hasAccounts(root)) throw new Exception("cloud root empty");
+            return root;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private static JSONObject parseCloudRoot(String raw, String source) throws Exception {
+        JSONObject root = extractObject(raw);
+        if (root == null) throw new Exception(source + " bad json root");
+        if (!hasAccounts(root)) throw new Exception(source + " empty account root");
+        return root;
+    }
+
+    /** 读取结果收口：空账号表用本机备份恢复，缺失账号用上一次好备份补齐。 */
+    private static JSONObject prepareRoot(JSONObject root, Exception httpError) throws Exception {
         if (root == null && hasAccounts(loadLocalBackup())) {
             root = loadLocalBackup();
             try {
@@ -1350,7 +1406,7 @@ public class CloudAccount {
         Result r = new Result();
         try {
             String raw = idOrPhone == null ? "" : idOrPhone.trim();
-            JSONObject root = readRoot();
+            JSONObject root = readRootFast();
             JSONObject all = accounts(root);
             String uid;
             boolean byPhone = raw.matches("\\d{11}");
@@ -1394,12 +1450,15 @@ public class CloudAccount {
             if (nick.length() == 0) nick = a.optString("nickPub", uid);
             data.put("nick", nick);
             // 登录过就记下本机指纹，之后这台设备可以在“账号中心 → 找回”里重置密码。
+            // 已绑定过的设备不再为一次登录额外上传整份云 root，否则登录要多等一次 400KB 写入。
             try {
-                touchDevice(a, deviceKey(ctx));
-                bindDeviceCode(root, deviceRecoveryCode(ctx), deviceKey(ctx), uid);
-                all.put(key(uid), a);
-                root.put("accounts", all);
-                writeRoot(root);
+                if (!deviceKnown(ctx, a, uid)) {
+                    touchDevice(a, deviceKey(ctx));
+                    bindDeviceCode(root, deviceRecoveryCode(ctx), deviceKey(ctx), uid);
+                    all.put(key(uid), a);
+                    root.put("accounts", all);
+                    writeRoot(root);
+                }
             } catch (Throwable ignored) { }
             r.status = OK;
             r.id = uid;

@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import yumi.music.CloudAccount
+import yumi.music.PlaylistImporter
 import yumi.music.app.data.HomeFeed
 import yumi.music.app.data.MusicRepository
 import yumi.music.app.design.GlassStyle
@@ -68,6 +69,14 @@ data class AccountUiState(
     val message: String? = null,
 )
 
+data class ImportPlaylistUiState(
+    val busy: Boolean = false,
+    val done: Boolean = false,
+    val name: String = "",
+    val count: Int = 0,
+    val message: String? = null,
+)
+
 data class LibraryUiState(
     val favorites: List<Song> = emptyList(),
     val playlists: List<PlaylistInfo> = emptyList(),
@@ -110,6 +119,9 @@ class YumiViewModel(app: Application) : AndroidViewModel(app) {
     private val _account = MutableStateFlow(AccountUiState())
     val account: StateFlow<AccountUiState> = _account.asStateFlow()
     private var cloudSessionPwd = ""
+
+    private val _importPlaylist = MutableStateFlow(ImportPlaylistUiState())
+    val importPlaylist: StateFlow<ImportPlaylistUiState> = _importPlaylist.asStateFlow()
 
     private val _detail = MutableStateFlow<CollectionDetail?>(null)
     val detail: StateFlow<CollectionDetail?> = _detail.asStateFlow()
@@ -177,6 +189,79 @@ class YumiViewModel(app: Application) : AndroidViewModel(app) {
     fun clearAccountMessage() {
         if (_account.value.message != null) {
             _account.value = _account.value.copy(message = null)
+        }
+    }
+
+    fun clearImportPlaylist() {
+        if (!_importPlaylist.value.busy) {
+            _importPlaylist.value = ImportPlaylistUiState()
+        }
+    }
+
+    /**
+     * 从网易云 / QQ / 酷我链接或「歌名 - 歌手」文本清单导入歌单。
+     * PlaylistImporter 内部不设曲目上限，批量落库也只写一次 SharedPreferences。
+     */
+    fun importPlaylistFrom(input: String) {
+        if (_importPlaylist.value.busy) return
+        val raw = input.trim()
+        if (raw.isEmpty()) {
+            _importPlaylist.value = ImportPlaylistUiState(message = "先粘贴歌单链接或歌曲清单")
+            return
+        }
+        _importPlaylist.value = ImportPlaylistUiState(
+            busy = true,
+            message = "正在解析并匹配曲目，歌单越大耗时越长…",
+        )
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { PlaylistImporter.importFrom(raw) }.getOrElse {
+                    PlaylistImporter.Result().also { r ->
+                        r.ok = false
+                        r.message = "导入失败：${it.message ?: it.javaClass.simpleName}"
+                    }
+                }
+            }
+            if (!result.ok || result.songs.isEmpty()) {
+                _importPlaylist.value = ImportPlaylistUiState(
+                    message = result.message.ifBlank { "没有解析到可播放歌曲" },
+                )
+                return@launch
+            }
+            val created = withContext(Dispatchers.IO) {
+                val base = result.name.trim().ifBlank { "导入歌单" }
+                val names = runCatching { repository.playlists().map { it.name }.toSet() }
+                    .getOrDefault(emptySet())
+                var name = base
+                var n = 2
+                while (name in names && n < 30) {
+                    name = "$base · $n"
+                    n++
+                }
+                if (name in names) name = "$base · ${System.currentTimeMillis() % 10000}"
+                val ok = repository.createPlaylist(name)
+                val added = if (ok) repository.addSongsToPlaylist(name, result.songs) else 0
+                Triple(if (ok) name else "", added, result.songs.size)
+            }
+            val (name, added, matched) = created
+            refreshLibrary()
+            if (name.isBlank()) {
+                _importPlaylist.value = ImportPlaylistUiState(message = "歌单创建失败，请重试")
+                return@launch
+            }
+            val detail = if (added < matched) {
+                "已导入 $added 首，跳过 ${matched - added} 首重复曲目"
+            } else {
+                "已导入 $added 首"
+            }
+            _importPlaylist.value = ImportPlaylistUiState(
+                done = true,
+                name = name,
+                count = added,
+                message = "「$name」$detail"
+                    + (result.message.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+            )
+            _messages.tryEmit("歌单「$name」已导入 · $added 首")
         }
     }
 
@@ -285,8 +370,15 @@ class YumiViewModel(app: Application) : AndroidViewModel(app) {
         val merged = CloudAccount.mergeSnapshots(local, result.account ?: JSONObject())
         applyCloudSnapshot(ctx, result.id, result.nick.ifBlank { result.id }, merged, pwd)
         cloudSessionPwd = pwd
-        // 把并集写回同一个账号桶；失败不阻塞登录，本机已经可离线使用。
-        runCatching { CloudAccount.push(result.id, pwd, merged) }
+        // 登录只负责把云端快照落地；本机独有的增量放到后台回写，不让登录按钮多等一次整桶上传。
+        val needPush = !CloudAccount.sameFavContent(local, merged)
+            || !CloudAccount.sameRecentContent(local, merged)
+            || CloudAccount.playlistSignature(local) != CloudAccount.playlistSignature(merged)
+        if (needPush) {
+            viewModelScope.launch(Dispatchers.IO) {
+                runCatching { CloudAccount.push(result.id, pwd, merged) }
+            }
+        }
     }
 
     private fun applyCloudSnapshot(

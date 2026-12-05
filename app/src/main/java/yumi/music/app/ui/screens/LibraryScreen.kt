@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
@@ -70,6 +71,7 @@ fun MineScreen(
     state: LibraryUiState,
     player: PlaybackUiState,
     account: AccountUiState,
+    importState: yumi.music.app.ImportPlaylistUiState,
     wide: Boolean,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onPlay: (List<Song>, Int) -> Unit,
@@ -83,10 +85,13 @@ fun MineScreen(
     onRegister: (String, String) -> Unit,
     onLogout: () -> Unit,
     onClearAccountMessage: () -> Unit,
+    onImportPlaylist: (String) -> Unit,
+    onClearImport: () -> Unit,
 ) {
     val c = yumiColors
     var section by rememberSaveable { mutableIntStateOf(0) }
     var showCreate by remember { mutableStateOf(false) }
+    var showImport by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
     var authMode by remember { mutableStateOf<Int?>(null) }
 
@@ -176,6 +181,50 @@ fun MineScreen(
                 }
             }
             1 -> {
+                item {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "我的歌单 · ${state.playlists.size} 张",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = c.textDim,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(c.accent.copy(alpha = 0.10f))
+                                .liquidClickable(
+                                    onClick = {
+                                        onClearImport()
+                                        showImport = true
+                                    },
+                                    pressedScale = 0.93f,
+                                    glow = 0.06f,
+                                    radius = 50.dp,
+                                )
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Rounded.FileDownload,
+                                    contentDescription = null,
+                                    tint = c.accent,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    "导入歌单",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = c.accent,
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
                 val columns = if (wide) 4 else 2
                 val cells: List<PlaylistInfo?> = listOf(null) + state.playlists
                 items(cells.chunked(columns)) { row ->
@@ -258,6 +307,20 @@ fun MineScreen(
             onClearMessage = onClearAccountMessage,
             onLogin = onLogin,
             onRegister = onRegister,
+        )
+    }
+
+    if (showImport) {
+        ImportPlaylistDialog(
+            state = importState,
+            onDismiss = {
+                if (!importState.busy) {
+                    showImport = false
+                    onClearImport()
+                }
+            },
+            onImport = onImportPlaylist,
+            onClear = onClearImport,
         )
     }
 
@@ -794,6 +857,139 @@ private fun NewPlaylistCard(modifier: Modifier = Modifier, onClick: () -> Unit) 
             style = MaterialTheme.typography.bodySmall,
             color = c.textFaint,
         )
+    }
+}
+
+@Composable
+private fun ImportPlaylistDialog(
+    state: yumi.music.app.ImportPlaylistUiState,
+    onDismiss: () -> Unit,
+    onImport: (String) -> Unit,
+    onClear: () -> Unit,
+) {
+    val c = yumiColors
+    var input by remember { mutableStateOf("") }
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .yumiPanel(26.dp, solid = c.surface)
+                .border(1.dp, c.hairline, RoundedCornerShape(26.dp))
+                .padding(22.dp),
+        ) {
+            Text("导入歌单", style = MaterialTheme.typography.headlineSmall, color = c.text)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "粘贴网易云 / QQ音乐 / 酷我歌单链接，或每行「歌名 - 歌手」的清单；不限制曲目数量。",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.textDim,
+            )
+            Spacer(Modifier.height(14.dp))
+            if (!state.done) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(150.dp)
+                        .yumiPanel(14.dp, strength = 0.7f)
+                        .border(1.dp, c.hairline, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                ) {
+                    if (input.isEmpty()) {
+                        Text(
+                            "https://music.163.com/playlist?id=…\n\n或：\n晴天 - 周杰伦\n七里香 - 周杰伦",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.textFaint,
+                        )
+                    }
+                    BasicTextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.text),
+                        cursorBrush = SolidColor(c.accent),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                state.message?.let { message ->
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (state.busy) c.textDim else c.ember,
+                    )
+                }
+            } else {
+                Text(
+                    text = state.message ?: "已导入「${state.name}」${state.count} 首",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = c.text,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "歌单已出现在「我的歌单」里，曲目已全部落库。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.textDim,
+                )
+            }
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .border(1.dp, c.hairline, RoundedCornerShape(14.dp))
+                        .liquidClickable(
+                            onClick = onDismiss,
+                            enabled = !state.busy,
+                            pressedScale = 0.95f,
+                            glow = 0.06f,
+                            radius = 14.dp,
+                        )
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        if (state.done) "关闭" else "取消",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = c.textDim,
+                    )
+                }
+                Box(
+                    Modifier
+                        .weight(1.4f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            if (!state.busy && (state.done || input.isNotBlank())) c.accent
+                            else c.accent.copy(alpha = 0.3f),
+                        )
+                        .liquidClickable(
+                            onClick = {
+                                if (state.done) {
+                                    onDismiss()
+                                    onClear()
+                                } else {
+                                    onImport(input)
+                                }
+                            },
+                            enabled = !state.busy && (state.done || input.isNotBlank()),
+                            pressedScale = 0.95f,
+                            glow = 0.12f,
+                            radius = 14.dp,
+                        )
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = when {
+                            state.busy -> "正在导入…"
+                            state.done -> "完成"
+                            else -> "开始导入"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = c.accentInk,
+                    )
+                }
+            }
+        }
     }
 }
 

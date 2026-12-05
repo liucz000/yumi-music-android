@@ -18,6 +18,7 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.List;
 
 import yumi.music.model.Song;
 
@@ -30,10 +31,11 @@ import yumi.music.model.Song;
 public class ShareUtil {
 
     /**
-     * v436：站外分享统一落到 APK 安装包直链，不再是 SPlayer 网页落地页。
-     * 每次发版上传新包后更新这个常量，并在发版前用 curl 验证 200。
+     * 站外分享统一落到 GitHub 最新 Release 页面：不会像某一次的 APK 直链那样过期，
+     * 对方打开后永远能拿到当前最新版。
      */
-    public static final String DOWNLOAD_URL = "https://aka.doubaocdn.com/s/TZrIbnzCp3";
+    public static final String DOWNLOAD_URL =
+            "https://github.com/z915088581/yumi-music-android/releases/latest";
     public static final String HOME = DOWNLOAD_URL;
 
     public static String downloadUrl() {
@@ -48,6 +50,56 @@ public class ShareUtil {
         return "我在 YUMI 听到《" + name + "》"
                 + (artist.length() > 0 ? " - " + artist : "")
                 + "，一起听：" + HOME;
+    }
+
+    /** 歌单分享文案：前 20 首列出，后面只报总数，避免一条消息几千字。 */
+    public static String playlistText(String name, List<Song> songs) {
+        String title = name == null || name.trim().length() == 0 ? "我的歌单" : name.trim();
+        int total = songs == null ? 0 : songs.size();
+        StringBuilder sb = new StringBuilder();
+        sb.append("我在 YUMI 分享歌单《").append(title).append("》");
+        if (total > 0) sb.append(" · ").append(total).append(" 首");
+        sb.append("：\n");
+        if (songs != null) {
+            int limit = Math.min(total, 20);
+            for (int i = 0; i < limit; i++) {
+                Song s = songs.get(i);
+                if (s == null) continue;
+                sb.append(i + 1).append(". ").append(s.name == null ? "" : s.name);
+                if (s.artist != null && s.artist.length() > 0) {
+                    sb.append(" - ").append(s.artist);
+                }
+                sb.append('\n');
+            }
+            if (total > limit) sb.append("… 还有 ").append(total - limit).append(" 首\n");
+        }
+        sb.append("一起听：").append(HOME);
+        return sb.toString();
+    }
+
+    /** 系统分享面板（Context 版本，Compose 页面可直接用，不要求是 Activity）。 */
+    public static void shareSong(Context c, Song s) {
+        shareText(c, s == null ? "YUMI 音乐" : (s.name == null ? "YUMI 音乐" : s.name),
+                songText(s));
+    }
+
+    public static void sharePlaylist(Context c, String name, List<Song> songs) {
+        String title = name == null || name.trim().length() == 0 ? "我的歌单" : name.trim();
+        shareText(c, "YUMI 歌单 · " + title, playlistText(title, songs));
+    }
+
+    private static void shareText(Context c, String subject, String text) {
+        try {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_SUBJECT, subject);
+            i.putExtra(Intent.EXTRA_TEXT, text);
+            Intent chooser = Intent.createChooser(i, "分享到");
+            if (!(c instanceof Activity)) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(chooser);
+        } catch (Throwable t) {
+            Toast.makeText(c, "没有可用的分享应用", Toast.LENGTH_SHORT).show();
+        }
     }
 
     public static void copy(Activity a, Song s) {

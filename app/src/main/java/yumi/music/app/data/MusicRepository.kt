@@ -126,6 +126,11 @@ class MusicRepository(context: Context) {
         runCatching { playlists.addSong(name, song) }.getOrDefault(false)
     }
 
+    /** 批量导入：返回真正新增的曲目数，不限制总曲目数量。 */
+    fun addSongsToPlaylist(name: String, songs: List<Song>): Int = synchronized(lock) {
+        runCatching { playlists.addSongs(name, songs) }.getOrDefault(0)
+    }
+
     fun removeFromPlaylist(name: String, song: Song) {
         synchronized(lock) { runCatching { playlists.removeSong(name, song.id) } }
     }

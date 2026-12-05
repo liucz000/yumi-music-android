@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -52,6 +54,7 @@ import yumi.music.app.ui.components.CoverArt
 import yumi.music.app.ui.components.EmptyState
 import yumi.music.app.ui.components.Label
 import yumi.music.app.ui.components.SongRow
+import yumi.music.ShareUtil
 import yumi.music.model.Song
 
 @Composable
@@ -234,6 +237,7 @@ private fun DetailHead(
     modifier: Modifier = Modifier,
 ) {
     val c = yumiColors
+    val shareContext = LocalContext.current
     Column(modifier) {
         Label(if (detail.localPlaylist != null) "My Playlist" else "Netease Playlist")
         Spacer(Modifier.height(8.dp))
@@ -304,6 +308,34 @@ private fun DetailHead(
                         style = MaterialTheme.typography.labelLarge,
                         color = c.text,
                     )
+                }
+                Box(
+                    Modifier
+                        .yumiPanel(50.dp, solid = c.surface.copy(alpha = 0.7f))
+                        .liquidClickable(
+                            onClick = {
+                                ShareUtil.sharePlaylist(shareContext, detail.title, detail.songs)
+                            },
+                            pressedScale = 0.92f,
+                            glow = 0.08f,
+                            radius = 50.dp,
+                        )
+                        .padding(horizontal = 16.dp, vertical = 11.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Rounded.Share,
+                            contentDescription = null,
+                            tint = c.accent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "分享歌单",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = c.text,
+                        )
+                    }
                 }
             }
         }

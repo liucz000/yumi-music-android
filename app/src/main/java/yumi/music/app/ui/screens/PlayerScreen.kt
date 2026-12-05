@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
@@ -78,6 +79,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,6 +91,7 @@ import com.kyant.backdrop.effects.blur as backdropBlur
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import yumi.music.MusicService
+import yumi.music.ShareUtil
 import yumi.music.app.design.grainOverlay
 import yumi.music.app.design.LocalGlassBackdrop
 import yumi.music.app.design.LocalGlassEnabled
@@ -128,6 +131,7 @@ fun PlayerScreen(
     onAddToPlaylist: (Song) -> Unit,
 ) {
     val c = yumiColors
+    val shareContext = LocalContext.current
     val song = state.song
     val pageTint = song?.let { seedTint(it.name + it.artist, c.isDark) } ?: c.accent
     val visible = remember { Animatable(0f) }
@@ -301,6 +305,7 @@ fun PlayerScreen(
                 onClose = onClose,
                 onQueue = onQueueToggle,
                 onCycleMode = onCycleMode,
+                onShare = { ShareUtil.shareSong(shareContext, song) },
                 wide = wide,
             )
             if (wide) {
@@ -425,6 +430,7 @@ private fun PlayerTopBar(
     onClose: () -> Unit,
     onQueue: () -> Unit,
     onCycleMode: () -> Unit,
+    onShare: () -> Unit,
     wide: Boolean,
 ) {
     val c = yumiColors
@@ -453,6 +459,12 @@ private fun PlayerTopBar(
             MusicService.MODE_SHUFFLE -> Icons.Rounded.Shuffle
             else -> Icons.Rounded.Repeat
         }
+        RoundIconButton(
+            icon = Icons.Rounded.Share,
+            contentDescription = "分享歌曲",
+            tint = c.textDim,
+            onClick = onShare,
+        )
         RoundIconButton(
             icon = modeIcon,
             contentDescription = "播放模式",
@@ -585,12 +597,11 @@ private fun SongMeta(
     center: Boolean,
 ) {
     val c = yumiColors
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Box(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.weight(1f),
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (center) 48.dp else 0.dp),
             horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start,
         ) {
             Text(
@@ -600,6 +611,7 @@ private fun SongMeta(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = if (center) TextAlign.Center else TextAlign.Start,
+                modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -609,11 +621,13 @@ private fun SongMeta(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = if (center) TextAlign.Center else TextAlign.Start,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
         RoundIconButton(
             icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
             contentDescription = "收藏",
+            modifier = Modifier.align(Alignment.CenterEnd),
             tint = if (isFavorite) c.ember else c.textFaint,
             onClick = onToggleFavorite,
         )
