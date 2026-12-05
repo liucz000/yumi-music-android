@@ -285,16 +285,13 @@ fun Modifier.glassClickable(
     val source = rememberPressSource()
     Modifier
         .liquidGlass(c.isDark, radius, strength, tint)
-        .pressScale(
+        // 只保留点击确认后的反馈，玻璃按钮滑动时不再泛白
+        .liquidClickable(
+            onClick = onClick,
             source = source,
             pressedScale = pressedScale,
             glow = if (c.isDark) 0.12f else 0.20f,
             radius = radius,
-        )
-        .clickable(
-            interactionSource = source,
-            indication = null,
-            onClick = onClick,
         )
 }
 
