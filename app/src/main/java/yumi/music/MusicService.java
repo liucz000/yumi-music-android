@@ -2322,7 +2322,7 @@ public class MusicService extends Service {
                     android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
 
             lyricWinSub = new android.widget.TextView(this);
-            lyricWinSub.setTextColor(0xFFB3FFFFFF);
+            lyricWinSub.setTextColor(0xB3FFFFFF);
             lyricWinSub.setTextSize(12f);
             lyricWinSub.setGravity(android.view.Gravity.CENTER);
             lyricWinSub.setSingleLine(true);
