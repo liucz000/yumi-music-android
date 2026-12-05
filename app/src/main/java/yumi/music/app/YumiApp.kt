@@ -302,7 +302,6 @@ fun YumiApp(vm: YumiViewModel) {
                     )
                 }
             }
-            }
 
             // 全屏播放页
             AnimatedVisibility(
