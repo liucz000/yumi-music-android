@@ -369,7 +369,7 @@ fun StudioScreen(
 
         item {
             SettingCard(number = "06", title = "关于 YUMI 2.9", desc = "") {
-                InfoRow("版本", "2.9.4 · Liquid Glass")
+                InfoRow("版本", "2.9.5 · Liquid Glass")
                 InfoRow("最低系统", "Android 10（API 29）")
                 InfoRow("界面", "Jetpack Compose · Material 3")
                 InfoRow("后端", "SourceHub / MusicService 原样保留")

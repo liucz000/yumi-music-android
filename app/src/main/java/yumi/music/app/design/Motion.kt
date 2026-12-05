@@ -10,11 +10,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -85,10 +88,22 @@ fun Modifier.pressScale(
     val effectiveGlow = if (glow > 0f) maxOf(glow, 0.14f) else 0f
     val scale = remember { Animatable(1f) }
     val press = remember { Animatable(0f) }
+    // 从手指落点扩散的主题色液体，模仿控制中心磁贴被点亮的方式
+    val fill = remember { Animatable(0f) }
+    var pressPoint by remember { mutableStateOf<Offset?>(null) }
+
+    LaunchedEffect(source) {
+        source.interactions.collect { interaction ->
+            if (interaction is PressInteraction.Press) {
+                pressPoint = interaction.pressPosition
+            }
+        }
+    }
 
     LaunchedEffect(pressed) {
         if (reduce) {
             scale.snapTo(1f)
+            fill.snapTo(0f)
             return@LaunchedEffect
         }
         if (pressed) {
@@ -100,6 +115,19 @@ fun Modifier.pressScale(
                 targetValue = 1f,
                 animationSpec = spring(dampingRatio = 0.28f, stiffness = 520f),
             )
+        }
+    }
+
+    LaunchedEffect(pressed) {
+        if (reduce) {
+            fill.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (pressed) {
+            fill.snapTo(0f)
+            fill.animateTo(1f, tween(190, easing = FastOutSlowInEasing))
+        } else {
+            fill.animateTo(0f, tween(330, easing = LinearOutSlowInEasing))
         }
     }
 
@@ -122,10 +150,32 @@ fun Modifier.pressScale(
             translationY = press.value * 1.2.dp.toPx()
         }
         .drawWithContent {
+            val f = fill.value
+            val corner = CornerRadius(radius.toPx(), radius.toPx())
+            if (f > 0.001f) {
+                // 主题色铺满整块，透明度随按压推进
+                drawRoundRect(
+                    color = c.accent.copy(alpha = 0.26f * f),
+                    cornerRadius = corner,
+                )
+                // 从手指位置向外扩散的亮色液体
+                val origin = pressPoint ?: center
+                val liquidRadius = size.maxDimension * (0.18f + 0.9f * f)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        0f to c.accent.copy(alpha = 0.46f * f),
+                        0.55f to c.accent.copy(alpha = 0.24f * f),
+                        1f to Color.Transparent,
+                        center = origin,
+                        radius = liquidRadius,
+                    ),
+                    radius = liquidRadius,
+                    center = origin,
+                )
+            }
             drawContent()
             val p = press.value
             if (p > 0.001f) {
-                val corner = CornerRadius(radius.toPx(), radius.toPx())
                 // 边缘玻璃被点亮：中心透明，四周泛白
                 drawRoundRect(
                     brush = Brush.radialGradient(
@@ -156,7 +206,7 @@ fun Modifier.pressScale(
                 )
                 // 外沿高光边
                 drawRoundRect(
-                    color = highlight.copy(
+                    color = (if (c.isDark) highlight else c.accent).copy(
                         alpha = (effectiveGlow * 2.4f).coerceAtMost(0.56f) * p,
                     ),
                     cornerRadius = corner,

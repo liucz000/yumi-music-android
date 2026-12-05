@@ -77,6 +77,7 @@ private data class CapturedKey(val code: Int, val label: String)
 fun SettingsScreen(
     wide: Boolean,
     bottomPadding: Dp,
+    modifier: Modifier = Modifier,
     onBack: () -> Unit,
 ) {
     val c = yumiColors
@@ -112,6 +113,7 @@ fun SettingsScreen(
     Box(
         Modifier
             .fillMaxSize()
+            .then(modifier)
             .background(c.background),
     ) {
         LazyColumn(
@@ -145,7 +147,7 @@ fun SettingsScreen(
                         )
                     }
                     Text(
-                        text = "2.9.4",
+                        text = "2.9.5",
                         style = MaterialTheme.typography.labelMedium,
                         color = c.textFaint,
                     )
