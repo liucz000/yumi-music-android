@@ -34,7 +34,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -79,7 +79,6 @@ import yumi.music.app.ui.screens.HomeScreen
 import yumi.music.app.ui.screens.LibraryScreen
 import yumi.music.app.ui.screens.PlayerScreen
 import yumi.music.app.ui.screens.SearchScreen
-import yumi.music.app.ui.screens.SettingsScreen
 import yumi.music.app.ui.screens.StudioScreen
 import yumi.music.model.Song
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -90,7 +89,7 @@ private data class TabItem(val tab: Tab, val label: String, val icon: ImageVecto
 private val tabItems = listOf(
     TabItem(Tab.Listen, "聆听", Icons.Rounded.Radio),
     TabItem(Tab.Library, "唱片架", Icons.Rounded.LibraryMusic),
-    TabItem(Tab.Studio, "调音台", Icons.Rounded.Equalizer),
+    TabItem(Tab.Studio, "设置", Icons.Rounded.Settings),
 )
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -112,7 +111,6 @@ fun YumiApp(vm: YumiViewModel) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var actionSong by remember { mutableStateOf<Song?>(null) }
-    var showSettings by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         vm.messages.collect { text ->
@@ -123,8 +121,7 @@ fun YumiApp(vm: YumiViewModel) {
         }
     }
 
-    BackHandler(enabled = showSettings) { showSettings = false }
-    BackHandler(enabled = showPlayer && !showSettings) { vm.closePlayer() }
+    BackHandler(enabled = showPlayer) { vm.closePlayer() }
     BackHandler(enabled = !showPlayer && detail != null) { vm.closeDetail() }
     BackHandler(enabled = !showPlayer && detail == null && tab != Tab.Listen) {
         vm.selectTab(Tab.Listen)
@@ -176,7 +173,6 @@ fun YumiApp(vm: YumiViewModel) {
                                     wide = true,
                                     bottomPadding = contentBottom,
                                     onLongPress = { actionSong = it },
-                                    onOpenSettings = { showSettings = true },
                                 )
                             }
                         }
@@ -212,7 +208,6 @@ fun YumiApp(vm: YumiViewModel) {
                                 wide = false,
                                 bottomPadding = contentBottom,
                                 onLongPress = { actionSong = it },
-                                onOpenSettings = { showSettings = true },
                             )
                         }
                     }
@@ -255,20 +250,6 @@ fun YumiApp(vm: YumiViewModel) {
                     )
                 }
             }
-            }
-
-            // 设置页（方控协议 / 记录按键）
-            AnimatedVisibility(
-                visible = showSettings,
-                enter = fadeIn(tween(220)),
-                exit = fadeOut(tween(180)),
-            ) {
-                // 这里不再做整屏实时模糊：模糊边缘会漏出下层，快速进出会像闪了一下
-                SettingsScreen(
-                    wide = wide,
-                    bottomPadding = contentBottom,
-                    onBack = { showSettings = false },
-                )
             }
 
             // 全屏播放页
@@ -361,7 +342,6 @@ private fun AppContent(
     wide: Boolean,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onLongPress: (Song) -> Unit,
-    onOpenSettings: () -> Unit,
 ) {
     AnimatedContent(
         targetState = tab,
@@ -419,17 +399,10 @@ private fun AppContent(
                 sourceIndex = search.sourceIndex,
                 qualityLabels = vm.repository.qualityLabels,
                 qualityIndex = vm.repository.qualityIndex,
-                dark = dark,
-                glass = glass,
-                glassStyle = glassStyle,
                 wide = wide,
                 bottomPadding = bottomPadding,
                 onSource = vm::setSource,
                 onQuality = vm::setQuality,
-                onToggleTheme = vm::toggleTheme,
-                onToggleGlass = vm::toggleGlass,
-                onGlassStyle = vm::setGlassStyle,
-                onOpenSettings = onOpenSettings,
             )
         }
     }

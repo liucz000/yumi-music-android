@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,13 +21,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 /**
  * 触感动效（Motion）。
@@ -35,8 +39,8 @@ import androidx.compose.ui.unit.dp
  * 这样在列表里滑动时，手指压到的卡片不会先亮一下再被滚动取消——
  * 之前那种白色亮边/亮块就是按下态在滑动时被触发造成的。
  *
- * 点击确认后：先 90ms 果冻下压，再低阻尼弹簧回弹；
- * 同时主题色从最后落点扩散一下。纯视觉，不依赖震动。
+ * 按下 55ms 后展开虚线选框，松手收回；点击确认后再做 90ms 果冻下压 + 弹簧回弹。
+ * 纯视觉，不依赖震动。
  */
 
 val YumiBouncy = spring<Float>(dampingRatio = 0.62f, stiffness = 420f)
@@ -79,10 +83,12 @@ fun Modifier.pressScale(
 ): Modifier {
     val reduce = rememberReduceMotion()
     val c = yumiColors
+    val pressed by source.collectIsPressedAsState()
     val depth = (1f - pressedScale).coerceIn(0.04f, 0.10f)
     val effectiveGlow = if (glow <= 0f) 0f else maxOf(glow, 0.10f)
     val bounce = remember { Animatable(0f) }
-    val flash = remember { Animatable(0f) }
+    // 选框：按下时从控件内部向外展开到边缘，松手再收回
+    val frame = remember { Animatable(0f) }
     var pressPoint by remember { mutableStateOf<Offset?>(null) }
 
     LaunchedEffect(source) {
@@ -104,11 +110,18 @@ fun Modifier.pressScale(
         )
     }
 
-    LaunchedEffect(pulse) {
-        if (pulse == 0 || reduce || !fillEnabled || effectiveGlow <= 0f) return@LaunchedEffect
-        flash.snapTo(0f)
-        flash.animateTo(1f, tween(100, easing = FastOutSlowInEasing))
-        flash.animateTo(0f, tween(240, easing = LinearOutSlowInEasing))
+    LaunchedEffect(pressed) {
+        if (reduce) {
+            frame.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (pressed) {
+            // 滑动会在几十毫秒内取消 pressed；选框还没展开就被收掉，不会闪白块
+            delay(55)
+            frame.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 560f))
+        } else {
+            frame.animateTo(0f, tween(130, easing = LinearOutSlowInEasing))
+        }
     }
 
     return this
@@ -120,37 +133,32 @@ fun Modifier.pressScale(
             translationY = depth * b * 14.dp.toPx()
         }
         .drawWithContent {
-            val f = flash.value
-            val corner = CornerRadius(radius.toPx(), radius.toPx())
-            if (f > 0.001f) {
-                // 主题色只在点击后铺一下，低透明度，不做整块高亮
-                drawRoundRect(
-                    color = c.accent.copy(alpha = 0.12f * f),
-                    cornerRadius = corner,
-                )
-                val origin = pressPoint ?: center
-                val liquidRadius = size.maxDimension * 0.75f
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        0f to c.accent.copy(alpha = 0.26f * f),
-                        0.55f to c.accent.copy(alpha = 0.12f * f),
-                        1f to Color.Transparent,
-                        center = origin,
-                        radius = liquidRadius,
-                    ),
-                    radius = liquidRadius,
-                    center = origin,
-                )
-            }
             drawContent()
+            val f = frame.value
             if (f > 0.001f) {
-                // 只描一条细主题色边，没有白光
+                // 虚线选框从内部滑到边缘；浅色主题用深墨色，避免再出现“白色亮边”
+                val inset = (1f - f) * 7.dp.toPx()
+                val frameWidth = (size.width - inset * 2f).coerceAtLeast(1f)
+                val frameHeight = (size.height - inset * 2f).coerceAtLeast(1f)
+                val frameColor = if (c.isDark) {
+                    c.accent.copy(alpha = 0.62f * f)
+                } else {
+                    c.text.copy(alpha = 0.48f * f)
+                }
                 drawRoundRect(
-                    color = c.accent.copy(
-                        alpha = (effectiveGlow * 2.4f).coerceAtMost(0.34f) * f,
+                    color = frameColor,
+                    topLeft = Offset(inset, inset),
+                    size = Size(frameWidth, frameHeight),
+                    cornerRadius = CornerRadius(
+                        (radius.toPx() - inset).coerceAtLeast(0f),
                     ),
-                    cornerRadius = corner,
-                    style = Stroke(width = 1.dp.toPx()),
+                    style = Stroke(
+                        width = 1.4.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(
+                            floatArrayOf(6.dp.toPx(), 4.dp.toPx()),
+                        0f,
+                        ),
+                    ),
                 )
             }
         }

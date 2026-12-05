@@ -44,6 +44,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import yumi.music.app.design.AmbientBackdrop
+import yumi.music.app.design.GlassStyle
 import yumi.music.app.design.YumiTheme
 import yumi.music.app.design.yumiColors
 import yumi.music.app.input.SwcAction
@@ -74,7 +75,7 @@ class YumiActivity : ComponentActivity() {
             val dark by vm.darkTheme.collectAsStateWithLifecycle()
             val glass by vm.glassTheme.collectAsStateWithLifecycle()
             val glassStyle by vm.glassStyle.collectAsStateWithLifecycle()
-            YumiTheme(darkTheme = dark, glass = glass, glassStyle = glassStyle) {
+            YumiTheme(darkTheme = false, glass = true, glassStyle = GlassStyle.Clear) {
                 ApplySystemBars(dark = dark)
                 var showSplash by remember { mutableStateOf(true) }
                 LaunchedEffect(Unit) {

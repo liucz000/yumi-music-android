@@ -59,6 +59,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import yumi.music.app.design.liquidClickable
 import yumi.music.app.design.yumiColors
 import yumi.music.app.design.yumiPanel
@@ -147,7 +149,7 @@ fun SettingsScreen(
                         )
                     }
                     Text(
-                        text = "2.9.8",
+                        text = "2.9.9",
                         style = MaterialTheme.typography.labelMedium,
                         color = c.textFaint,
                     )
@@ -424,15 +426,17 @@ private fun CaptureOverlay(onCancel: () -> Unit) {
         animationSpec = infiniteRepeatable(tween(1500), RepeatMode.Restart),
         label = "pulse",
     )
+    Dialog(
+        onDismissRequest = onCancel,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.62f))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {},
-            ),
+            .background(Color.Black.copy(alpha = 0.62f)),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -481,6 +485,7 @@ private fun CaptureOverlay(onCancel: () -> Unit) {
             Spacer(Modifier.height(22.dp))
             YumiPill(text = "取消", selected = false, onClick = onCancel)
         }
+    }
     }
 }
 
@@ -618,5 +623,175 @@ private fun TipRow(title: String, body: String) {
         Text(title, style = MaterialTheme.typography.titleSmall, color = c.text)
         Spacer(Modifier.height(2.dp))
         Text(body, style = MaterialTheme.typography.bodySmall, color = c.textDim)
+    }
+}
+
+/**
+ * 方控设置（内嵌到新的「设置」标签页，不再单独占一页）。
+ * 协议、映射、记录按键、调试提示都在这里完成。
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun SteeringPanel() {
+    val c = yumiColors
+    val context = LocalContext.current
+    val store = remember { SwcRuntime.store(context) }
+    var protocolId by remember { mutableStateOf(store.protocolId) }
+    var mappings by remember { mutableStateOf(store.mappings()) }
+    var capturing by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<CapturedKey?>(null) }
+    var pickerOpen by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    fun refresh() {
+        protocolId = store.protocolId
+        mappings = store.mappings()
+    }
+
+    BackHandler(enabled = capturing) { capturing = false }
+
+    DisposableEffect(capturing) {
+        if (capturing) {
+            SwcRuntime.capture = { code, label ->
+                pending = CapturedKey(code, label)
+                capturing = false
+                pickerOpen = true
+            }
+        }
+        onDispose { SwcRuntime.capture = null }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        SectionCard(
+            "03",
+            "方控协议",
+            "决定哪些按键由应用接管。原车方控一般先用标准媒体键。",
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SwcProtocols.all.forEach { p ->
+                    ProtocolRow(
+                        label = p.label,
+                        desc = p.desc,
+                        selected = p.id == protocolId,
+                        onClick = {
+                            store.protocolId = p.id
+                            refresh()
+                        },
+                    )
+                }
+            }
+        }
+
+        SectionCard(
+            "04",
+            "按键映射",
+            "当前协议：${SwcProtocols.byId(protocolId).label}。记录后会自动切到「自定义学习」。",
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(c.accent.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Rounded.Keyboard,
+                        contentDescription = null,
+                        tint = c.accent,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = if (mappings.isEmpty()) "还没有记录按键" else "已绑定 ${mappings.size} 个按键",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = c.text,
+                    )
+                    Text(
+                        text = "点右侧开始，然后按一下方向盘上的键",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.textFaint,
+                    )
+                }
+                YumiPill(
+                    text = "记录按键",
+                    selected = true,
+                    onClick = { capturing = true },
+                )
+            }
+
+            if (mappings.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                mappings.entries.sortedBy { it.key }.forEach { entry ->
+                    MappingRow(
+                        keyCode = entry.key,
+                        action = entry.value,
+                        onRemove = {
+                            store.remove(entry.key)
+                            refresh()
+                        },
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "清空所有映射",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = c.textFaint,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .liquidClickable(
+                            onClick = { store.clear(); refresh() },
+                            pressedScale = 0.92f,
+                            glow = 0.12f,
+                            radius = 50.dp,
+                        )
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+        }
+
+        SectionCard("05", "调试提示", "") {
+            TipRow("标准媒体键", "由系统 MediaSession 处理，应用不拦截；原车方控没反应时换「应用接管媒体键」。")
+            TipRow("车机 F1–F10", "加装方控、老车机常见。F1 上一首、F2 播放暂停、F3 下一首、F4/F5 音量。")
+            TipRow("未知键", "记录时显示「未知键」也能绑定，右侧数字就是原始 keyCode，可对照车机协议。")
+            TipRow("生效范围", "方控接管在应用前台最可靠；切到后台后，标准媒体键仍由系统 MediaSession 处理。")
+        }
+    }
+
+    if (capturing) {
+        CaptureOverlay(onCancel = { capturing = false })
+    }
+
+    if (pickerOpen && pending != null) {
+        val key = pending!!
+        ModalBottomSheet(
+            onDismissRequest = { pickerOpen = false; pending = null },
+            sheetState = sheetState,
+            containerColor = c.background,
+            contentColor = c.text,
+        ) {
+            ActionPicker(
+                key = key,
+                current = mappings[key.code],
+                onPick = { action ->
+                    store.record(key.code, action)
+                    store.protocolId = SwcProtocols.CUSTOM
+                    refresh()
+                    pickerOpen = false
+                    pending = null
+                },
+                onRemove = {
+                    store.remove(key.code)
+                    refresh()
+                    pickerOpen = false
+                    pending = null
+                },
+            )
+        }
     }
 }

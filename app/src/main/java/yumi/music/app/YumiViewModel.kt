@@ -97,15 +97,13 @@ class YumiViewModel(app: Application) : AndroidViewModel(app) {
     private val _lyrics = MutableStateFlow<List<Lyric>>(emptyList())
     val lyrics: StateFlow<List<Lyric>> = _lyrics.asStateFlow()
 
-    private val _darkTheme = MutableStateFlow(prefs.getBoolean("dark", true))
+    private val _darkTheme = MutableStateFlow(false)
     val darkTheme: StateFlow<Boolean> = _darkTheme.asStateFlow()
 
-    private val _glassTheme = MutableStateFlow(repository.glassEnabled)
+    private val _glassTheme = MutableStateFlow(true)
     val glassTheme: StateFlow<Boolean> = _glassTheme.asStateFlow()
 
-    private val _glassStyle = MutableStateFlow(
-        if (prefs.getInt("glass_style", 0) == 1) GlassStyle.Clear else GlassStyle.Frosted
-    )
+    private val _glassStyle = MutableStateFlow(GlassStyle.Clear)
     val glassStyle: StateFlow<GlassStyle> = _glassStyle.asStateFlow()
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)

@@ -197,6 +197,17 @@
             android:exported="false"
             android:grantUriPermissions="true" />
 
+        <!-- 在线更新下载的 APK 通过 FileProvider 交给系统安装器 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.update"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
+
         <!-- 播放服务：Android 14+ 必须声明前台服务类型 -->
         <service
             android:name=".MusicService"
