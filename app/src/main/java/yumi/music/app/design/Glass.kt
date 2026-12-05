@@ -21,6 +21,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -299,13 +300,23 @@ fun Modifier.yumiPanel(
 ): Modifier = composed {
     val glass = LocalGlassEnabled.current
     val c = yumiColors
-    if (glass) {
-        Modifier.liquidGlass(c.isDark, radius, strength, tint, lift = lift)
-    } else {
-        Modifier
-            .clip(RoundedCornerShape(radius))
-            .background(solid ?: c.raised)
-    }
+    Modifier
+        .shadow(
+            elevation = 10.dp,
+            shape = RoundedCornerShape(radius),
+            clip = false,
+            ambientColor = Color.Black.copy(alpha = if (c.isDark) 0.10f else 0.06f),
+            spotColor = Color.Black.copy(alpha = if (c.isDark) 0.16f else 0.10f),
+        )
+        .then(
+            if (glass) {
+                Modifier.liquidGlass(c.isDark, radius, strength, tint, lift = lift)
+            } else {
+                Modifier
+                    .clip(RoundedCornerShape(radius))
+                    .background(solid ?: c.raised)
+            },
+        )
 }
 
 /**

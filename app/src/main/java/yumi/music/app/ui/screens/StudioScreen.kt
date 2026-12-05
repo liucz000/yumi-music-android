@@ -71,22 +71,19 @@ fun StudioScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            Column {
-                Label("Settings · 设置")
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "让 YUMI\n更顺手。",
-                    style = if (wide) MaterialTheme.typography.displayMedium
-                    else MaterialTheme.typography.displaySmall,
-                    color = c.text,
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "音源、音质、方控、更新和关于都在这一页；播放内核仍沿用 1.x 后端。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = c.textDim,
-                )
-            }
+            Text(
+                text = "设置",
+                style = if (wide) MaterialTheme.typography.displayMedium
+                else MaterialTheme.typography.displaySmall,
+                color = c.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "让音乐更合心意",
+                style = MaterialTheme.typography.bodySmall,
+                color = c.textDim,
+            )
+            Spacer(Modifier.height(6.dp))
         }
 
         item {

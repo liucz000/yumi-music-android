@@ -475,83 +475,20 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
                 .navigationBarsPadding()
                 .padding(horizontal = 14.dp, vertical = 9.dp),
         ) {
-            BoxWithConstraints(
+            Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .height(58.dp)
+                    .liquidGlass(c.isDark, 29.dp, 1f, Color.Transparent, lift = true),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                val count = tabItems.size
-                val selectedIndex = tabItems.indexOfFirst { it.tab == selected }.coerceAtLeast(0)
-                val tabWidth = maxWidth / count
-                val tabWidthPx = with(LocalDensity.current) { tabWidth.toPx() }
-                val scope = rememberCoroutineScope()
-                val position = remember { Animatable(selectedIndex.toFloat()) }
-                var dragging by remember { mutableStateOf(false) }
-
-                LaunchedEffect(selectedIndex) {
-                    if (!dragging) {
-                        position.animateTo(
-                            selectedIndex.toFloat(),
-                            spring(dampingRatio = 0.76f, stiffness = 380f),
-                        )
-                    }
-                }
-
-                Box(
-                    Modifier
-                        .offset { IntOffset((position.value * tabWidthPx).roundToInt(), 0) }
-                        .padding(horizontal = 4.dp, vertical = 4.dp)
-                        .width(tabWidth - 8.dp)
-                        .fillMaxHeight()
-                        .graphicsLayer {
-                            val s = if (dragging) 1.03f else 1f
-                            scaleX = s
-                            scaleY = s
-                        }
-                        .clip(RoundedCornerShape(50))
-                        .background(c.accent.copy(alpha = 0.14f))
-                        .border(1.dp, c.accent.copy(alpha = 0.24f), RoundedCornerShape(50)),
-                )
-                Row(
-                    Modifier
-                        .fillMaxSize()
-                        .liquidGlass(c.isDark, 22.dp, 1f, c.accent.copy(alpha = 0.55f), lift = true)
-                        .draggable(
-                            orientation = Orientation.Horizontal,
-                            state = rememberDraggableState { delta ->
-                                scope.launch {
-                                    position.snapTo(
-                                        (position.value + delta / tabWidthPx)
-                                            .coerceIn(0f, (count - 1).toFloat()),
-                                    )
-                                }
-                            },
-                            onDragStarted = { dragging = true },
-                            onDragStopped = { velocity ->
-                                dragging = false
-                                // 速度预测：快速甩动可以跨过一格
-                                val projected = position.value + velocity / tabWidthPx * 0.12f
-                                val target = projected.roundToInt().coerceIn(0, count - 1)
-                                onSelect(tabItems[target].tab)
-                                scope.launch {
-                                    position.animateTo(
-                                        target.toFloat(),
-                                        spring(dampingRatio = 0.7f, stiffness = 420f),
-                                        initialVelocity = velocity / tabWidthPx,
-                                    )
-                                }
-                            },
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    tabItems.forEach { item ->
-                        TabEntry(
-                            item = item,
-                            active = item.tab == selected,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onSelect(item.tab) },
-                        )
-                    }
+                tabItems.forEach { item ->
+                    TabEntry(
+                        item = item,
+                        active = item.tab == selected,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSelect(item.tab) },
+                    )
                 }
             }
         }
@@ -590,30 +527,37 @@ private fun TabEntry(
     onClick: () -> Unit,
 ) {
     val c = yumiColors
-    Column(
+    Box(
         modifier = modifier
             .fillMaxHeight()
             .liquidClickable(
                 onClick = onClick,
-                pressedScale = 0.94f,
-                glow = 0.10f,
-                radius = 18.dp,
+                pressedScale = 0.92f,
+                glow = 0.06f,
+                radius = 14.dp,
             ),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            item.icon,
-            contentDescription = item.label,
-            tint = if (active) c.accent else c.textFaint,
-            modifier = Modifier.size(19.dp),
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            item.label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (active) c.accent else c.textFaint,
-        )
+        Box(
+            Modifier
+                .size(44.dp, 30.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    if (active) {
+                        if (c.isDark) Color(0x33FFFFFF) else Color(0xFFE5E5EA)
+                    } else {
+                        Color.Transparent
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                item.icon,
+                contentDescription = item.label,
+                tint = if (active) c.accent else c.textFaint,
+                modifier = Modifier.size(21.dp),
+            )
+        }
     }
 }
 
