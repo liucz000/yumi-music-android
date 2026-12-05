@@ -2,8 +2,10 @@ package yumi.music.app
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -15,6 +17,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import yumi.music.CloudAccount
 import yumi.music.app.data.HomeFeed
 import yumi.music.app.data.MusicRepository
 import yumi.music.app.design.GlassStyle
@@ -25,6 +30,13 @@ import yumi.music.app.playback.PlaybackUiState
 import yumi.music.model.CatalogItem
 import yumi.music.model.Lyric
 import yumi.music.model.Song
+import yumi.music.store.FavoritesStore
+import yumi.music.store.PlaylistStore
+import java.security.MessageDigest
+
+/** 旧版资料里 avatar_<id> 可能是 int（资源下标），读成 String 会抛 ClassCastException。 */
+private fun SharedPreferences.text(key: String): String =
+    runCatching { getString(key, "") }.getOrNull().orEmpty()
 
 enum class Tab { Listen, Search, Library, Studio }
 
@@ -44,6 +56,16 @@ data class SearchUiState(
     val loading: Boolean = false,
     val searched: Boolean = false,
     val error: String? = null,
+)
+
+data class AccountUiState(
+    val id: String = "",
+    val nick: String = "",
+    val phone: String = "",
+    val avatar: String = "",
+    val loggedIn: Boolean = false,
+    val busy: Boolean = false,
+    val message: String? = null,
 )
 
 data class LibraryUiState(
@@ -85,6 +107,10 @@ class YumiViewModel(app: Application) : AndroidViewModel(app) {
     private val _library = MutableStateFlow(LibraryUiState())
     val library: StateFlow<LibraryUiState> = _library.asStateFlow()
 
+    private val _account = MutableStateFlow(AccountUiState())
+    val account: StateFlow<AccountUiState> = _account.asStateFlow()
+    private var cloudSessionPwd = ""
+
     private val _detail = MutableStateFlow<CollectionDetail?>(null)
     val detail: StateFlow<CollectionDetail?> = _detail.asStateFlow()
 
@@ -114,6 +140,8 @@ class YumiViewModel(app: Application) : AndroidViewModel(app) {
     private var lastRecordedKey: String? = null
 
     init {
+        CloudAccount.attach(app)
+        _account.value = readAccountState()
         player.start()
         refreshHome(initial = true)
         refreshLibrary()
@@ -140,7 +168,188 @@ class YumiViewModel(app: Application) : AndroidViewModel(app) {
 
     fun selectTab(next: Tab) {
         _tab.value = next
-        if (next == Tab.Library) refreshLibrary()
+        if (next == Tab.Library) {
+            refreshLibrary()
+            _account.value = readAccountState().copy(message = _account.value.message)
+        }
+    }
+
+    fun clearAccountMessage() {
+        if (_account.value.message != null) {
+            _account.value = _account.value.copy(message = null)
+        }
+    }
+
+    private fun readAccountState(): AccountUiState {
+        val ctx = getApplication<Application>()
+        val sp = ctx.getSharedPreferences("yumi_account", Context.MODE_PRIVATE)
+        val id = sp.text("user").ifBlank { sp.text("cloud_user") }
+        if (!sp.getBoolean("logged_in", false) || !id.matches(Regex("\\d{8}"))) {
+            return AccountUiState()
+        }
+        val acct = ctx.getSharedPreferences("yumi_acct_$id", Context.MODE_PRIVATE)
+        val nick = sp.text("nick_$id")
+            .ifBlank { sp.text("nick") }
+            .ifBlank { acct.text("nick") }
+            .ifBlank { id }
+        val phone = sp.text("phone").ifBlank { acct.text("phone") }
+        val avatar = sp.text("avatar_$id").ifBlank { acct.text("avatar") }
+        return AccountUiState(
+            id = id,
+            nick = nick,
+            phone = phone,
+            avatar = avatar,
+            loggedIn = true,
+        )
+    }
+
+    /** 登录 v437 同一个云账号：账号桶与旧版完全一致，登后把云端快照并回本机。 */
+    fun loginCloud(identifier: String, password: String) {
+        if (_account.value.busy) return
+        val raw = identifier.trim()
+        if (raw.length != 8 && raw.length != 11) {
+            _account.value = _account.value.copy(message = "请输入 8 位云账号 ID 或 11 位手机号")
+            return
+        }
+        if (password.isBlank()) {
+            _account.value = _account.value.copy(message = "请输入密码")
+            return
+        }
+        _account.value = _account.value.copy(busy = true, message = null)
+        val pwd = password
+        viewModelScope.launch {
+            val ctx = getApplication<Application>()
+            val result = withContext(Dispatchers.IO) {
+                runCatching { CloudAccount.login(ctx, raw, pwd) }.getOrElse {
+                    CloudAccount.Result().also { r ->
+                        r.status = CloudAccount.NETWORK
+                        r.message = it.message ?: "云服务连接失败"
+                    }
+                }
+            }
+            if (!result.isOk) {
+                _account.value = _account.value.copy(
+                    busy = false,
+                    message = result.message.ifBlank { "登录失败，请稍后再试" },
+                )
+                return@launch
+            }
+            withContext(Dispatchers.IO) { commitCloudSession(ctx, result, pwd) }
+            refreshLibrary()
+            _account.value = readAccountState().copy(message = result.message)
+            _messages.tryEmit("登录成功 · ${result.nick.ifBlank { result.id }}")
+        }
+    }
+
+    /** 注册云账号，成功后直接登录并显示 8 位 ID。 */
+    fun registerCloud(nick: String, password: String) {
+        if (_account.value.busy) return
+        val n = nick.trim()
+        if (n.isEmpty()) {
+            _account.value = _account.value.copy(message = "请输入昵称")
+            return
+        }
+        if (password.length < 6) {
+            _account.value = _account.value.copy(message = "密码至少 6 位")
+            return
+        }
+        _account.value = _account.value.copy(busy = true, message = null)
+        val pwd = password
+        viewModelScope.launch {
+            val ctx = getApplication<Application>()
+            val local = withContext(Dispatchers.IO) { CloudAccount.localSnapshot(ctx, "") }
+            val result = withContext(Dispatchers.IO) {
+                runCatching { CloudAccount.register(ctx, n, pwd, local) }.getOrElse {
+                    CloudAccount.Result().also { r ->
+                        r.status = CloudAccount.NETWORK
+                        r.message = it.message ?: "云服务连接失败"
+                    }
+                }
+            }
+            if (!result.isOk) {
+                _account.value = _account.value.copy(
+                    busy = false,
+                    message = result.message.ifBlank { "注册失败，请稍后再试" },
+                )
+                return@launch
+            }
+            withContext(Dispatchers.IO) { commitCloudSession(ctx, result, pwd) }
+            refreshLibrary()
+            _account.value = readAccountState().copy(message = result.message)
+            _messages.tryEmit("云账号已创建 · ID ${result.id}")
+        }
+    }
+
+    private fun commitCloudSession(ctx: Application, result: CloudAccount.Result, pwd: String) {
+        val local = CloudAccount.localSnapshot(ctx, result.id)
+        val merged = CloudAccount.mergeSnapshots(local, result.account ?: JSONObject())
+        applyCloudSnapshot(ctx, result.id, result.nick.ifBlank { result.id }, merged, pwd)
+        cloudSessionPwd = pwd
+        // 把并集写回同一个账号桶；失败不阻塞登录，本机已经可离线使用。
+        runCatching { CloudAccount.push(result.id, pwd, merged) }
+    }
+
+    private fun applyCloudSnapshot(
+        ctx: Application,
+        id: String,
+        nick: String,
+        snapshot: JSONObject,
+        pwd: String,
+    ) {
+        val fav = snapshot.optString("fav", "")
+        val recent = snapshot.optString("recent", "")
+        ctx.getSharedPreferences("yumi_favs", Context.MODE_PRIVATE).edit()
+            .putString("list", fav).apply()
+        FavoritesStore(ctx).setDeletedJson(snapshot.optString("favDeleted", "[]"))
+        ctx.getSharedPreferences("yumi_recent", Context.MODE_PRIVATE).edit()
+            .putString("list", recent).apply()
+        // 先落歌单删除墓碑，再应用云端歌单，避免已删除的歌单被并集带回来。
+        PlaylistStore(ctx).setDeletedString(snapshot.optString("plDeleted", ""))
+        CloudAccount.applyPlaylistPayload(
+            ctx,
+            snapshot.optString("playlists", ""),
+            snapshot.optString("plData", ""),
+            snapshot.optString("plCovers", ""),
+        )
+        ctx.getSharedPreferences("yumi_account", Context.MODE_PRIVATE).edit()
+            .putString("user", id)
+            .putString("cloud_user", id)
+            .putBoolean("logged_in", true)
+            .putString("nick", nick)
+            .putString("nick_$id", nick)
+            .putString("pwd", sha256(pwd))
+            .apply()
+        ctx.getSharedPreferences("yumi_acct_$id", Context.MODE_PRIVATE).edit()
+            .putString("nick", nick)
+            .putString("fav", fav)
+            .putString("recent", recent)
+            .putString("playlists", snapshot.optString("playlists", ""))
+            .putString("avatar", snapshot.optString("avatar", ""))
+            .putString("phone", snapshot.optString("phone", ""))
+            .apply()
+    }
+
+    private fun sha256(value: String): String {
+        return runCatching {
+            val bytes = MessageDigest.getInstance("SHA-256").digest(value.toByteArray())
+            bytes.joinToString("") { String.format("%02x", it) }
+        }.getOrDefault(value)
+    }
+
+    fun logoutCloud() {
+        cloudSessionPwd = ""
+        val ctx = getApplication<Application>()
+        ctx.getSharedPreferences("yumi_account", Context.MODE_PRIVATE).edit()
+            .remove("user")
+            .remove("cloud_user")
+            .remove("logged_in")
+            .remove("nick")
+            .remove("pwd")
+            .remove("pwd_enc")
+            .remove("pwd_enc2")
+            .apply()
+        _account.value = AccountUiState()
+        _messages.tryEmit("已退出登录，本机收藏仍然保留")
     }
 
     fun openPlayer() {

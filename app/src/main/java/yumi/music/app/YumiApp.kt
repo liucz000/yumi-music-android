@@ -35,7 +35,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -76,7 +76,7 @@ import yumi.music.app.ui.components.MiniPlayer
 import yumi.music.app.ui.components.YumiPill
 import yumi.music.app.ui.screens.CollectionDetailScreen
 import yumi.music.app.ui.screens.HomeScreen
-import yumi.music.app.ui.screens.LibraryScreen
+import yumi.music.app.ui.screens.MineScreen
 import yumi.music.app.ui.screens.PlayerScreen
 import yumi.music.app.ui.screens.SearchScreen
 import yumi.music.app.ui.screens.StudioScreen
@@ -88,7 +88,7 @@ private data class TabItem(val tab: Tab, val label: String, val icon: ImageVecto
 
 private val tabItems = listOf(
     TabItem(Tab.Listen, "聆听", Icons.Rounded.Radio),
-    TabItem(Tab.Library, "唱片架", Icons.Rounded.LibraryMusic),
+    TabItem(Tab.Library, "我的", Icons.Rounded.Person),
     TabItem(Tab.Studio, "设置", Icons.Rounded.Settings),
 )
 
@@ -100,6 +100,7 @@ fun YumiApp(vm: YumiViewModel) {
     val home by vm.home.collectAsStateWithLifecycle()
     val search by vm.search.collectAsStateWithLifecycle()
     val library by vm.library.collectAsStateWithLifecycle()
+    val accountState by vm.account.collectAsStateWithLifecycle()
     val detail by vm.detail.collectAsStateWithLifecycle()
     val player by vm.player.state.collectAsStateWithLifecycle()
     val showPlayer by vm.showPlayer.collectAsStateWithLifecycle()
@@ -166,6 +167,7 @@ fun YumiApp(vm: YumiViewModel) {
                                     home = home,
                                     search = search,
                                     library = library,
+                                    account = accountState,
                                     player = player,
                                     dark = dark,
                                     glass = glass,
@@ -201,6 +203,7 @@ fun YumiApp(vm: YumiViewModel) {
                                 home = home,
                                 search = search,
                                 library = library,
+                                account = accountState,
                                 player = player,
                                 dark = dark,
                                 glass = glass,
@@ -336,6 +339,7 @@ private fun AppContent(
     home: HomeUiState,
     search: SearchUiState,
     library: LibraryUiState,
+    account: AccountUiState,
     player: yumi.music.app.playback.PlaybackUiState,
     dark: Boolean,
     glass: Boolean,
@@ -382,9 +386,10 @@ private fun AppContent(
                 onToggleFavorite = vm::toggleFavorite,
                 onLongPress = onLongPress,
             )
-            Tab.Library -> LibraryScreen(
+            Tab.Library -> MineScreen(
                 state = library,
                 player = player,
+                account = account,
                 wide = wide,
                 bottomPadding = bottomPadding,
                 onPlay = { list, index -> vm.playFrom(list, index) },
@@ -394,6 +399,10 @@ private fun AppContent(
                 onCreatePlaylist = vm::createPlaylist,
                 onDeletePlaylist = vm::removePlaylist,
                 onClearRecent = vm::clearRecent,
+                onLogin = vm::loginCloud,
+                onRegister = vm::registerCloud,
+                onLogout = vm::logoutCloud,
+                onClearAccountMessage = vm::clearAccountMessage,
             )
             Tab.Studio -> StudioScreen(
                 sources = vm.repository.sources,
