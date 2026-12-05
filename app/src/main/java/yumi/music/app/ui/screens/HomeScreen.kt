@@ -103,47 +103,50 @@ fun HomeScreen(
                 enter = fadeIn(tween(600)) + slideInVertically(tween(600)) { it / 6 },
             ) {
                 Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = "首页",
-                                style = if (wide) MaterialTheme.typography.displayMedium
-                                else MaterialTheme.typography.displaySmall,
-                                color = c.text,
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "今天，也有好音乐",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = c.textDim,
-                            )
-                        }
-                        Box(
-                            Modifier
-                                .size(38.dp)
-                                .yumiPanel(50.dp, solid = c.surface)
-                                .liquidClickable(
-                                    onClick = { onSelectTab(Tab.Search) },
-                                    pressedScale = 0.92f,
-                                    glow = 0.10f,
-                                    radius = 50.dp,
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Rounded.Search,
-                                contentDescription = "搜索",
-                                tint = c.textDim,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
+                    Column {
+                        Text(
+                            text = "首页",
+                            style = if (wide) MaterialTheme.typography.displayMedium
+                            else MaterialTheme.typography.displaySmall,
+                            color = c.text,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "今天，也有好音乐",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.textDim,
+                        )
                     }
-                    Spacer(Modifier.height(if (wide) 14.dp else 10.dp))
-                    Text(
-                        text = "为今天，找到一段旋律。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = c.textFaint,
-                    )
+                    Spacer(Modifier.height(if (wide) 16.dp else 12.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (c.isDark) Color(0x1FFFFFFF) else Color(0xFFF0EEF8))
+                            .liquidClickable(
+                                onClick = { onSelectTab(Tab.Search) },
+                                pressedScale = 0.985f,
+                                glow = 0.05f,
+                                radius = 16.dp,
+                            )
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = c.textDim,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "搜索歌曲 / 专辑 / 作者 / 歌单",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = c.textFaint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     if (wide && heroSong != null) {
                         Spacer(Modifier.height(14.dp))
                         HeroCard(
