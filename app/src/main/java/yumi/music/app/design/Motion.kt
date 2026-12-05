@@ -90,6 +90,12 @@ fun Modifier.pressScale(
     val press = remember { Animatable(0f) }
     // 从手指落点扩散的主题色液体，模仿控制中心磁贴被点亮的方式
     val fill = remember { Animatable(0f) }
+    // 果冻挤压：按下变宽变矮，松手回弹时反向拉伸
+    val squash = remember { Animatable(0f) }
+    // 按下时的下沉，松手用弹簧把它弹回去
+    val lift = remember { Animatable(0f) }
+    // 松手后从指尖荡开的一圈光波
+    val wave = remember { Animatable(1f) }
     var pressPoint by remember { mutableStateOf<Offset?>(null) }
 
     LaunchedEffect(source) {
@@ -104,6 +110,9 @@ fun Modifier.pressScale(
         if (reduce) {
             scale.snapTo(1f)
             fill.snapTo(0f)
+            squash.snapTo(0f)
+            lift.snapTo(0f)
+            wave.snapTo(1f)
             return@LaunchedEffect
         }
         if (pressed) {
@@ -126,8 +135,15 @@ fun Modifier.pressScale(
         if (pressed) {
             fill.snapTo(0f)
             fill.animateTo(1f, tween(190, easing = FastOutSlowInEasing))
+            squash.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 680f))
+            lift.animateTo(1f, spring(dampingRatio = 0.40f, stiffness = 640f))
+            wave.snapTo(1f)
         } else {
-            fill.animateTo(0f, tween(330, easing = LinearOutSlowInEasing))
+            fill.animateTo(0f, tween(360, easing = LinearOutSlowInEasing))
+            squash.animateTo(0f, spring(dampingRatio = 0.18f, stiffness = 320f))
+            lift.animateTo(0f, spring(dampingRatio = 0.18f, stiffness = 340f))
+            wave.snapTo(0f)
+            wave.animateTo(1f, tween(380, easing = LinearOutSlowInEasing))
         }
     }
 
@@ -145,9 +161,11 @@ fun Modifier.pressScale(
 
     return this
         .graphicsLayer {
-            scaleX = scale.value
-            scaleY = scale.value
-            translationY = press.value * 1.2.dp.toPx()
+            val sq = squash.value
+            scaleX = scale.value * (1f + 0.03f * sq)
+            scaleY = scale.value * (1f - 0.04f * sq)
+            translationY = lift.value * 2.2.dp.toPx() + sq * 1.2.dp.toPx()
+            rotationZ = -0.7f * sq
         }
         .drawWithContent {
             val f = fill.value
@@ -155,7 +173,7 @@ fun Modifier.pressScale(
             if (f > 0.001f) {
                 // 主题色铺满整块，透明度随按压推进
                 drawRoundRect(
-                    color = c.accent.copy(alpha = 0.26f * f),
+                    color = c.accent.copy(alpha = 0.50f * f),
                     cornerRadius = corner,
                 )
                 // 从手指位置向外扩散的亮色液体
@@ -163,8 +181,8 @@ fun Modifier.pressScale(
                 val liquidRadius = size.maxDimension * (0.18f + 0.9f * f)
                 drawCircle(
                     brush = Brush.radialGradient(
-                        0f to c.accent.copy(alpha = 0.46f * f),
-                        0.55f to c.accent.copy(alpha = 0.24f * f),
+                        0f to c.accent.copy(alpha = 0.80f * f),
+                        0.55f to c.accent.copy(alpha = 0.45f * f),
                         1f to Color.Transparent,
                         center = origin,
                         radius = liquidRadius,
@@ -172,8 +190,26 @@ fun Modifier.pressScale(
                     radius = liquidRadius,
                     center = origin,
                 )
+                // 液体前沿的高亮圈，让扩散有明确的“推进边缘”
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.32f * f),
+                    radius = liquidRadius,
+                    center = origin,
+                    style = Stroke(width = 2.dp.toPx()),
+                )
             }
             drawContent()
+            // 松手后的一圈光波
+            val w = wave.value
+            if (w < 0.999f) {
+                val waveRadius = size.maxDimension * (0.22f + 0.85f * w)
+                drawCircle(
+                    color = c.accent.copy(alpha = (1f - w) * 0.55f),
+                    radius = waveRadius,
+                    center = pressPoint ?: center,
+                    style = Stroke(width = 2.5.dp.toPx()),
+                )
+            }
             val p = press.value
             if (p > 0.001f) {
                 // 边缘玻璃被点亮：中心透明，四周泛白
@@ -189,7 +225,10 @@ fun Modifier.pressScale(
                 )
                 // 整块轻微透白
                 drawRoundRect(
-                    color = highlight.copy(alpha = effectiveGlow * (if (c.isDark) 0.85f else 0.55f) * p),
+                    color = highlight.copy(
+                        alpha = effectiveGlow * (if (c.isDark) 0.85f else 0.55f) * p *
+                            (1f - 0.55f * f),
+                    ),
                     cornerRadius = corner,
                 )
                 // 左上斜向扫光
